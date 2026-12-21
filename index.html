@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070B1A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tradelog">
+<meta name="robots" content="noindex">
+<title>Tradelog</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070B1A;--side:#141A21;--card:#1C232C;--in:#262F3A;--line:#2E3843;--line2:#3A4552;--act:#22303D;--tx:#EEF2F6;--tx2:#D7DEE6;--mut:#97A3B1;
+--g:#22C55E;--g2:#4ADE80;--gbg:#123D25;--gtx:#BBF7D0;--gch:#86EFAC;--r:#F87171;--rbg:#44191C;--rtx:#FECACA;--rch:#FCA5A5;--b:#3B82F6;--b2:#60A5FA;--bbg:#172F55;--btx:#BFDBFE;--bch:#93C5FD}
+*{box-sizing:border-box}
+html{background:var(--bg);color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.4;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--tx2);text-decoration:none}
+:focus-visible{outline:2px solid var(--b2);outline-offset:2px}
+.app{display:flex;gap:20px;padding:20px;min-height:100vh;align-items:flex-start}
+.side{position:sticky;top:20px;flex:0 0 220px;background:var(--side);border-radius:20px;padding:24px 14px;display:flex;flex-direction:column;gap:6px;min-height:calc(100vh - 40px)}
+.logo{display:flex;align-items:center;gap:10px;margin:0 0 22px 8px;font-size:17px;font-weight:700}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--g);display:flex;align-items:center;justify-content:center}
+.nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;font-size:14px;color:var(--tx2)}
+.nav a svg{stroke:var(--mut)}
+.nav a:hover{color:#fff;background:#1A222B}
+.nav a[aria-current=page]{background:var(--act);color:#fff;font-weight:600}
+.nav a[aria-current=page] svg{stroke:var(--b2)}
+.side .sp{flex:1}
+main{flex:1;min-width:0;max-width:1120px;display:flex;flex-direction:column;gap:18px}
+#view{display:flex;flex-direction:column;gap:18px;min-width:0}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:6px 4px 0}
+.hd p{margin:0;font-size:13px;color:var(--mut)}
+.hd h1{margin:2px 0 0;font-size:26px;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card{background:var(--card);border-radius:18px;padding:18px;min-width:0}
+.card h2{margin:0;font-size:15px;font-weight:700}
+.card h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--tx2)}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.sub{font-size:12px;color:var(--mut);margin:4px 0 0}
+.mut{color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.tiles.sm{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+#i-asset{text-transform:uppercase}
+.tile{background:var(--card);border-radius:18px;padding:18px;display:flex;gap:14px;align-items:center;min-width:0}
+.ic{flex:0 0 44px;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.ic.g{background:var(--gbg)}.ic.r{background:var(--rbg)}.ic.b{background:var(--bbg)}.ic.n{background:var(--in)}
+.tile .l{margin:0;font-size:12px;color:var(--mut)}
+.tile .v{margin:2px 0 0;font-size:24px;font-weight:800;white-space:nowrap}
+.tile .v small{font-size:14px;font-weight:500;color:var(--mut)}
+.pos{color:var(--g2)}.neg{color:var(--r)}
+.row{display:flex;flex-wrap:wrap;gap:18px;align-items:stretch}
+.grow{flex:999 1 480px;min-width:0}
+.aside{flex:1 1 280px;min-width:260px;max-width:340px}
+.half{flex:1 1 380px;min-width:0}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip.g{background:var(--gbg);color:var(--gch)}.chip.r{background:var(--rbg);color:var(--rch)}.chip.b{background:var(--bbg);color:var(--bch)}.chip.n{background:var(--in);color:var(--tx2)}
+.hd .chip{font-size:13px;padding:4px 12px}
+.amt{padding:3px 10px;border-radius:999px;font-weight:700;white-space:nowrap}
+.amt.g{background:var(--gbg);color:var(--g2)}.amt.r{background:var(--rbg);color:var(--r)}
+.t{width:100%;border-collapse:collapse;font-size:13px}
+.t th{font-size:11px;font-weight:600;color:var(--mut);text-align:left;padding:0 8px 8px;white-space:nowrap}
+.t td,.t tbody th{padding:10px 8px;border-top:1px solid var(--line);vertical-align:middle;text-align:left;font-weight:400}
+.t tbody th{font-weight:700;color:#fff}
+.t .num{text-align:right;white-space:nowrap}
+.t tbody tr.link{cursor:pointer}
+.t tbody tr.link:hover{background:#212A34}
+.t a.ta{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.scroll{overflow-x:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:none;border-radius:999px;background:var(--b);color:#fff;font-weight:700;font-size:14px;white-space:nowrap}
+.btn:hover{background:#2F74E6}
+.btn.s{background:var(--in);color:var(--tx);font-weight:600}.btn.s:hover{background:#2F3946}
+.btn.d{background:var(--rbg);color:var(--rtx)}.btn.d:hover{background:#56202A}
+.btn.sm{min-height:36px;padding:0 14px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.f label,.f .lb{display:block;font-size:12px;font-weight:500;color:var(--mut);margin-bottom:6px}
+.inp,.f input[type=text],.f input[type=datetime-local],textarea.inp{width:100%;height:44px;background:var(--in);border:1px solid var(--line);border-radius:12px;color:#fff;font:inherit;font-size:14px;padding:0 14px}
+textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
+.inp:focus,.f input:focus{border-color:var(--b2);outline:none}
+.inp.bad{border-color:var(--r)}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.seg{display:flex;background:var(--in);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;height:36px;border:none;border-radius:9px;background:none;color:var(--tx2);font-size:14px}
+.seg button[aria-checked=true]{font-weight:700}
+.seg button[aria-checked=true][data-v=Long]{background:var(--g);color:#062B14}
+.seg button[aria-checked=true][data-v=Short]{background:var(--r);color:#3B0A0A}
+.seg button[aria-checked=true][data-v=Open]{background:var(--b);color:#fff}
+.seg button[aria-checked=true][data-v=Closed]{background:#64748B;color:#fff}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-height:38px;padding:0 16px;border:none;border-radius:999px;background:var(--in);color:var(--tx2);font-size:13px}
+.opt:hover{background:#2F3946}
+.opt[aria-checked=true],.opt.on{background:var(--bbg);color:var(--btx);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--b)}
+.opt.lab[aria-pressed=true]{background:var(--rbg);color:var(--rtx);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--r)}
+.opt.add{background:none;border:1.5px dashed var(--line2);color:var(--mut)}
+.opt.sm{min-height:34px;padding:0 12px}
+.newlab{display:flex;gap:8px;align-items:center}
+.newlab .inp{height:38px;width:180px;border-radius:999px}
+.tt input[type=text]{width:100%;height:38px;background:var(--in);border:1px solid var(--line);border-radius:10px;color:#fff;font:inherit;font-size:13px;padding:0 10px;min-width:70px}
+.tt td{border-top:none;padding:5px 6px}
+.tt input[type=checkbox]{width:22px;height:22px;accent-color:var(--g);margin:0;cursor:pointer}
+.hitc{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.hitc span{font-size:10px;color:var(--g2);white-space:nowrap}
+.x{width:36px;height:36px;border:none;border-radius:10px;background:#2A1B20;color:var(--r);font-size:14px;font-weight:700}
+.x:disabled{opacity:.3;cursor:default}
+.note{margin:0;padding:10px 14px;border-radius:12px;background:var(--bbg);font-size:12px;color:var(--btx)}
+.err{margin:0;padding:10px 14px;border-radius:12px;background:var(--rbg);font-size:13px;color:var(--rtx)}
+.err ul{margin:4px 0 0;padding-left:18px}
+.mini{background:var(--in);border-radius:12px;padding:10px 12px;min-width:0}
+.mini p{margin:0;font-size:11px;color:var(--mut)}
+.mini b{display:block;margin-top:2px;font-size:16px;font-weight:700}
+.mini.g{background:var(--gbg)}.mini.g p{color:var(--gtx)}.mini.g b{color:var(--g2)}
+.mini.r{background:var(--rbg)}.mini.r p{color:var(--rtx)}.mini.r b{color:var(--r)}
+.mini.b{background:var(--bbg)}.mini.b p{color:var(--btx)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.g3 b{font-size:20px;font-weight:800}
+.donut{position:relative;flex:none}
+.donut span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1.1;text-align:center}
+.donut span small{font-size:11px;font-weight:500;color:var(--mut)}
+.rings{display:flex;justify-content:space-around;text-align:center;gap:10px;flex-wrap:wrap}
+.rings p{margin:6px 0 0;font-size:12px;color:var(--mut)}
+.bars{display:flex;gap:4px}
+.bars .c{flex:1;display:flex;flex-direction:column;min-width:0}
+.bars .u{display:flex;align-items:flex-end;border-bottom:1px solid var(--line2)}
+.bars .u i,.bars .d i{display:block;width:100%}
+.bars .u i{background:var(--g);border-radius:6px 6px 2px 2px}
+.bars .d i{background:var(--r);border-radius:2px 2px 6px 6px}
+.bars .lb{font-size:11px;color:var(--mut);text-align:center;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .vl{font-size:11px;text-align:center;margin-bottom:4px;font-weight:600;white-space:nowrap}
+.axis{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--mut)}
+.empty{margin:0;padding:22px 12px;text-align:center;color:var(--mut);font-size:13px;background:var(--in);border-radius:12px}
+.hbar{display:grid;grid-template-columns:minmax(90px,140px) 1fr auto;gap:10px;align-items:center;font-size:13px;margin-top:10px}
+.hbar .tr{height:10px;background:var(--in);border-radius:999px;overflow:hidden}
+.hbar .tr i{display:block;height:100%;border-radius:999px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.st3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .wd{font-size:11px;color:var(--mut);text-align:center}
+.cal .d{min-height:54px;border-radius:10px;background:var(--in);padding:6px;font-size:11px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.cal .d b{font-size:12px;font-weight:600;color:var(--tx2)}
+.cal .d span{font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .d.today{box-shadow:inset 0 0 0 1.5px var(--b2)}
+.cal .d.x{background:none}
+.calh{display:flex;align-items:center;gap:8px}
+.calh button{width:36px;height:36px;border:none;border-radius:10px;background:var(--in);color:#fff;font-size:16px}
+.calh strong{min-width:130px;text-align:center;font-size:14px}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.state{margin:0;padding:10px 14px;border-radius:12px;background:var(--card);color:var(--mut);font-size:13px}
+.state.err{background:var(--rbg);color:var(--rtx)}
+.state:empty{display:none}
+.lock{width:100%;max-width:400px;margin:30px auto;background:var(--card);border-radius:22px;padding:30px 24px;text-align:center}
+.lock h2{margin:12px 0 6px;font-size:20px;font-weight:800}
+.lock p{margin:0 0 6px;color:var(--mut);font-size:13px}
+.lock .logo{justify-content:center;margin:0}
+.dots{display:flex;gap:12px;justify-content:center;margin:22px 0;min-height:16px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line2)}
+.dots i.on{background:var(--g);border-color:var(--g)}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:0 auto}
+.pad button{height:58px;border:none;border-radius:16px;background:var(--in);font-size:22px;font-weight:600}
+.pad button:hover{background:#2F3946}
+.pad .ok{background:var(--b)}
+.lerr{color:var(--rtx)!important;min-height:20px;margin-top:12px!important}
+.warn{margin-top:14px!important;padding:10px 12px;border-radius:12px;background:#3A2E10;color:#FDE68A!important}
+.linkb{background:none;border:none;color:var(--b2);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:8px}
+#qr{display:inline-block;background:#fff;padding:12px;border-radius:14px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#E8EDF3;color:#0B1220;padding:12px 18px;border-radius:999px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:50;max-width:calc(100% - 32px);text-align:center}
+dialog{background:var(--card);color:var(--tx);border:none;border-radius:20px;padding:24px;max-width:420px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(3,6,16,.7)}
+dialog h2{margin:0 0 8px;font-size:18px}
+dialog p{margin:0 0 18px;color:var(--tx2)}
+.bnav{display:none}
+.hm{}
+@media (max-width:760px){
+  .app{padding:12px 12px 110px;gap:0}
+  .side{display:none}
+  .bnav{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:var(--side);border-radius:22px;padding:8px 6px;justify-content:space-around;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.55);z-index:20}
+  .bnav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut);min-width:58px;padding:4px 0}
+  .bnav a svg{stroke:var(--mut)}
+  .bnav a[aria-current=page]{color:#fff}
+  .bnav a[aria-current=page] svg{stroke:var(--b2)}
+  .bnav a.plus{min-width:0;width:54px;height:54px;border-radius:18px;background:var(--b);justify-content:center;margin-top:-30px;box-shadow:0 6px 18px rgba(59,130,246,.45)}
+  .bnav a.plus svg{stroke:#fff}
+  .hd h1{font-size:22px}
+  .tile{padding:14px}
+  .tile .v{font-size:20px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tiles .tile .ic{display:none}
+  .tiles>:last-child:nth-child(odd){grid-column:1/-1}
+  .card{padding:14px}
+  .fg{grid-template-columns:1fr}
+  .hm{display:none}
+  .aside{max-width:none}
+  .inp,.f input[type=text],.f input[type=datetime-local],textarea.inp,.tt input[type=text],.newlab .inp{font-size:16px}
+  .cal .d{min-height:44px;padding:4px}
+  .cal .d span{font-size:9px}
+  .toast{bottom:100px}
+}
+body.locked .side,body.locked .bnav{display:none}
+</style>
+</head>
+<body class="locked">
+<div class="app">
+  <nav class="side" aria-label="Navigatie">
+    <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#062B14" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Tradelog</div>
+    <div class="nav" id="nav"></div>
+    <div class="sp"></div>
+    <div class="nav" id="nav2"></div>
+  </nav>
+  <main>
+    <p class="state" id="state">Tradelog laden…</p>
+
+    <section class="lock" id="lock" hidden aria-labelledby="h-lock">
+      <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#062B14" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Tradelog</div>
+      <h2 id="h-lock">Ontgrendel je tradelog</h2>
+      <p id="lock-uitleg">Typ je cijfercode.</p>
+      <div class="dots" id="dots" aria-live="polite" aria-label="Ingetypte cijfers"></div>
+      <div class="pad" id="pad">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="ok" class="ok" id="k-ok" aria-label="Volgende">✓</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Wis laatste cijfer">⌫</button>
+      </div>
+      <p class="lerr" id="lock-err" role="alert"></p>
+      <button type="button" class="linkb" id="b-plak">Sleutel plakken in plaats van code</button>
+      <p class="warn" id="lock-warn" hidden>Onthoud deze code goed of zet hem ergens veilig. Ben je hem kwijt, dan kan niemand je trades terughalen, ook Claude niet.</p>
+    </section>
+
+    <section class="lock" id="setup" hidden aria-labelledby="h-setup">
+      <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#062B14" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Tradelog</div>
+      <h2 id="h-setup">Koppel je tradelog</h2>
+      <p>Plak hier je sleutel. Dat hoef je maar één keer per apparaat te doen.</p>
+      <form id="f-setup" autocomplete="off" style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
+        <input type="text" class="inp" id="in-token" placeholder="github_pat_…" aria-label="GitHub-sleutel" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <p class="lerr" id="setup-err" role="alert" style="margin:0!important"></p>
+        <button type="submit" class="btn">Koppelen</button>
+      </form>
+    </section>
+
+    <div id="view" hidden></div>
+  </main>
+</div>
+<nav class="bnav" id="bnav" aria-label="Navigatie"></nav>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <form method="dialog">
+    <h2 id="dlg-t"></h2>
+    <p id="dlg-p"></p>
+    <div class="btns" style="justify-content:flex-end">
+      <button value="nee" class="btn s">Annuleren</button>
+      <button value="ja" class="btn d" id="dlg-ok">Verwijderen</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+"use strict";
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TYPES=["Breakout","Range","Continuation","Rotation","Front-run"];
+const LABELS=["SL verschoven","FOMO-entry","Te vroeg uit","Te groot risico","Geen plan","Revenge trade"];
+const MAAND=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+const MND=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+const DAG=["zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"];
+const STYLES=["Scalp","Daytrade","Swing"];
+
+/* ---------- iconen ---------- */
+const ICON={
+  home:'<path d="M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  bars:'<path d="M5 20v-6M10 20V9M15 20v-9M20 20V4"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  up:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  down:'<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  swap:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  back:'<path d="M15 18l-6-6 6-6"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
+};
+const ic=(k,c="currentColor",s=18,w=2)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[k]+'</svg>';
+
+/* ---------- getallen en datums ---------- */
+function num(v){
+  if(v==null)return null;
+  if(typeof v==="number")return isFinite(v)?v:null;
+  let s=String(v).trim().replace(/[\s$%€]/g,"").replace(/[−–]/g,"-");
+  if(!s)return null;
+  const c=s.lastIndexOf(","),d=s.lastIndexOf(".");
+  if(c>-1&&d>-1){s=c>d?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"")}
+  else if(c>-1){s=(s.match(/,/g).length>1)?s.replace(/,/g,""):s.replace(",",".")}
+  else if(d>-1&&s.match(/\./g).length>1)s=s.replace(/\./g,"");
+  if(!/^-?\d*\.?\d+$/.test(s))return null;
+  const n=Number(s);return isFinite(n)?n:null;
+}
+const nf=(v,mi,ma)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:mi,maximumFractionDigits:ma});
+const EPS=0.005;
+const sgn=v=>v>EPS?1:v<-EPS?-1:0;
+function money(v,plus){
+  if(v==null||!isFinite(v))return "—";
+  if(Math.abs(v)<EPS)return "$0.00";
+  const s="$"+nf(Math.abs(v),2,2);
+  return v<0?"−"+s:(plus?"+"+s:s);
+}
+const cls=v=>sgn(v)>0?"pos":sgn(v)<0?"neg":"";
+function price(v){if(v==null||!isFinite(v))return "—";const a=Math.abs(v);return nf(v,0,a>=1?2:6)}
+const pct=(v,d=0)=>v==null||!isFinite(v)?"—":nf(v*100,0,d)+"%";
+const rr=v=>v==null||!isFinite(v)?"—":(v<0?"−":"")+nf(Math.abs(v),2,2);
+const rmult=v=>v==null||!isFinite(v)?"—":(v<-0.005?"−":v>0.005?"+":"")+nf(Math.abs(v),2,2)+"R";
+const pad=n=>String(n).padStart(2,"0");
+const isoOf=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+const isoNow=()=>isoOf(new Date());
+const toD=s=>{if(!s)return null;const d=new Date(s);return isNaN(d)?null:d};
+const fdt=s=>{const d=toD(s);return d?pad(d.getDate())+"-"+pad(d.getMonth()+1)+"-"+String(d.getFullYear()).slice(2)+" "+pad(d.getHours())+":"+pad(d.getMinutes()):"—"};
+const fdd=s=>{const d=toD(s);return d?pad(d.getDate())+"-"+pad(d.getMonth()+1)+"-"+String(d.getFullYear()).slice(2):"—"};
+const fhm=s=>{const d=toD(s);if(!d)return "";const n=new Date();return (d.toDateString()===n.toDateString()?"":pad(d.getDate())+"-"+pad(d.getMonth()+1)+" ")+pad(d.getHours())+":"+pad(d.getMinutes())};
+const dayKey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+function dur(ms){
+  if(ms==null||!isFinite(ms)||ms<0)return "—";
+  const m=Math.round(ms/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
+  return d?d+"d "+h+"u "+mi+"m":h?h+"u "+mi+"m":mi+"m";
+}
+function tradeId(){
+  const d=new Date();let id=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"_"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());
+  let n=2,base=id;while(byId(id))id=base+"_"+n++;
+  return id;
+}
+
+/* ---------- berekeningen (zoals de Excel, met de afgesproken verbeteringen) ---------- */
+function calc(t){
+  const e=t.entry,s=t.sl;
+  const cost=t.account>0&&t.risk>0?t.account*t.risk:null;
+  const ok=e>0&&s>0&&s!==e;
+  const contracts=cost!=null&&ok?cost/Math.abs(1-s/e):null;
+  const at=(p,q)=>p==null||q==null||!(e>0)?null:(t.direction==="Short"?(e-p)/e*q:(p-e)/e*q);
+  const tps=(t.tps||[]).map(x=>{const qty=contracts!=null&&x.pct!=null?contracts*x.pct:null;return {...x,qty,rr:ok&&x.price!=null?-(x.price-e)/(s-e):null,pnl:at(x.price,qty)}});
+  const anyPct=tps.some(x=>x.pct!=null);
+  const hitPct=tps.reduce((a,x)=>a+(x.hit&&x.pct?x.pct:0),0);
+  const slPct=anyPct?Math.max(0,1-hitPct):1;
+  const slQty=contracts!=null?contracts*slPct:null;
+  const slPrice=t.slPrice!=null?t.slPrice:s;
+  const slPnl=at(slPrice,slQty);
+  const slRR=cost&&slPnl!=null?slPnl/cost:null;
+  const potential=tps.some(x=>x.pnl!=null)?tps.reduce((a,x)=>a+(x.pnl||0),0):null;
+  const prr=potential!=null&&cost?potential/cost:null;
+  const pnl=tps.reduce((a,x)=>a+(x.hit&&x.pnl!=null?x.pnl:0),0)+(t.slHit&&slPnl!=null?slPnl:0);
+  let exit=null;
+  if(t.status==="Closed"){
+    if(t.slHit)exit=slPrice;
+    else{let best=null,bi=-1;tps.forEach((x,i)=>{if(x.hit&&x.price!=null){const k=x.hitTime||"";if(best===null||k>=best){best=k;bi=i}}});if(bi>=0)exit=tps[bi].price}
+  }
+  const ed=toD(t.entryDate),cd=t.status==="Closed"?toD(t.closeDate):null;
+  const duration=ed&&cd?cd-ed:null;
+  const R=cost?pnl/cost:null;
+  const style=duration==null?null:duration<3600e3?"Scalp":duration<86400e3?"Daytrade":"Swing";
+  const autoClosed=!!t.slHit||(anyPct&&slPct<=1e-9);
+  return {cost,contracts,tps,slPct,slQty,slPrice,slPnl,slRR,potential,prr,pnl,exit,duration,R,style,autoClosed};
+}
+const memo=new WeakMap();
+const cc=t=>{let c=memo.get(t);if(!c){c=calc(t);memo.set(t,c)}return c};
+
+/* ---------- gegevens ---------- */
+let trades=[];
+const byId=id=>trades.find(t=>t.id===id);
+const isClosed=t=>t.status==="Closed";
+const closedList=()=>trades.filter(isClosed);
+const sumP=L=>L.reduce((a,t)=>a+cc(t).pnl,0);
+const byClose=(a,b)=>(a.closeDate||"").localeCompare(b.closeDate||"");
+const byEntryDesc=(a,b)=>(b.entryDate||"").localeCompare(a.entryDate||"");
+function wr(L){const w=L.filter(t=>sgn(cc(t).pnl)>0).length,l=L.filter(t=>sgn(cc(t).pnl)<0).length;return {w,l,n:L.length,p:L.length?w/L.length:null}}
+function allLabels(){const s=new Set(LABELS);trades.forEach(t=>(t.labels||[]).forEach(l=>s.add(l)));return [...s]}
+
+/* ---------- kleine bouwstenen ---------- */
+const dirChip=d=>'<span class="chip '+(d==="Short"?"r":"g")+'">'+esc(d||"—")+'</span>';
+const stChip=s=>s==="Closed"?'<span class="chip n">Closed</span>':'<span class="chip b">Open</span>';
+const amt=(v,pill)=>{const c=sgn(v);if(pill&&c)return '<span class="amt '+(c>0?"g":"r")+'">'+money(v,true)+'</span>';return '<span class="'+cls(v)+'"'+(c?' style="font-weight:700"':'')+'>'+money(v,true)+'</span>'};
+function donut(p,color,size,center,aria){
+  const C=2*Math.PI*40,dash=p==null?0:Math.max(0,Math.min(1,p))*C;
+  return '<div class="donut" style="width:'+size+'px;height:'+size+'px"><svg width="'+size+'" height="'+size+'" viewBox="0 0 96 96" role="img" aria-label="'+esc(aria)+'"><circle cx="48" cy="48" r="40" fill="none" stroke="#2E3843" stroke-width="10"/>'+(dash>0.5?'<circle cx="48" cy="48" r="40" fill="none" stroke="'+color+'" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+dash.toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 48 48)"/>':'')+'</svg><span>'+center+'</span></div>';
+}
+function tile(icon,tone,label,value,vcls){
+  return '<div class="tile"><span class="ic '+tone+'">'+ic(icon,tone==="g"?"#4ADE80":tone==="r"?"#F87171":tone==="b"?"#60A5FA":"#97A3B1",20,2.2)+'</span><div style="min-width:0"><p class="l">'+label+'</p><p class="v '+(vcls||"")+'">'+value+'</p></div></div>';
+}
+/* staafdiagram met nullijn: items {v,lb,title} */
+function vbars(items,H,opt={}){
+  const mp=Math.max(0,...items.map(x=>x.v||0)),mn=Math.max(0,...items.map(x=>-(x.v||0)));
+  if(!mp&&!mn)return '<p class="empty">'+(opt.empty||"Nog geen gesloten trades.")+'</p>';
+  let up=mn?Math.round(H*mp/(mp+mn)):H;if(mp&&mn){up=Math.max(28,Math.min(H-28,up))}else if(!mp)up=0;
+  const dn=H-up;
+  const col=x=>{
+    const v=x.v||0,hu=v>0&&mp?Math.max(3,Math.round(v/mp*(up-(opt.vals?16:0)))):0,hd=v<0&&mn?Math.max(3,Math.round(-v/mn*(dn-(opt.vals?16:0)))):0;
+    const vl=opt.vals&&Math.abs(v)>EPS?'<div class="vl '+cls(v)+'">'+opt.vals(v)+'</div>':'';
+    return '<div class="c" title="'+esc(x.title||"")+'"><div class="u" style="height:'+up+'px;flex-direction:column;justify-content:flex-end">'+(v>0?vl:'')+'<i style="height:'+hu+'px"></i></div><div class="d" style="height:'+dn+'px"><i style="height:'+hd+'px"></i>'+(v<0?vl:'')+'</div>'+(x.lb!=null?'<div class="lb">'+esc(x.lb)+'</div>':'')+'</div>';
+  };
+  return '<div class="bars" role="img" aria-label="'+esc(opt.aria||items.map(x=>x.title).join(", "))+'" style="gap:'+(opt.gap||4)+'px">'+items.map(col).join("")+'</div>';
+}
+
+/* ---------- navigatie ---------- */
+const NAV=[["dashboard","Dashboard","home"],["invoer","Invoer","pen"],["trades","Trades","list"],["performance","Performance","bars"]];
+function navHtml(cur){
+  $("nav").innerHTML=NAV.map(([k,l,i])=>'<a href="#'+k+'"'+(cur===k?' aria-current="page"':'')+'>'+ic(i)+l+'</a>').join("");
+  $("nav2").innerHTML='<a href="#instellingen"'+(cur==="instellingen"?' aria-current="page"':'')+'>'+ic("gear")+'Instellingen</a>';
+  const b=(k,l,i)=>'<a href="#'+k+'"'+(cur===k?' aria-current="page"':'')+'>'+ic(i,undefined,22)+l+'</a>';
+  $("bnav").innerHTML=b("dashboard","Dashboard","home")+b("trades","Trades","list")+'<a href="#invoer" class="plus" aria-label="Nieuwe trade"'+(cur==="invoer"?' aria-current="page"':'')+'>'+ic("plus","#fff",26,2.5)+'</a>'+b("performance","Performance","bars")+b("instellingen","Meer","gear");
+}
+let ready=false,cur="dashboard",arg=null;
+function parseRoute(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith("koppel="))return ["dashboard",null];const i=h.indexOf("/");return i<0?[h||"dashboard",null]:[h.slice(0,i),h.slice(i+1)]}
+function show(force){
+  if(!ready)return;
+  const [v,a]=parseRoute();
+  const changed=v!==cur||a!==arg;
+  cur=v;arg=a;
+  if(cur==="invoer"&&!changed&&!force)return;
+  navHtml(cur==="trade"?"trades":cur);
+  const V={dashboard:vDashboard,invoer:vInvoer,trades:vTrades,trade:vDetail,performance:vPerformance,instellingen:vSettings}[cur]||vDashboard;
+  $("view").innerHTML=V(arg);
+  if(V===vInvoer)initInvoer();
+  if(changed)window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",()=>show());
+const go=h=>{if(location.hash==="#"+h)show(true);else location.hash=h};
+function busy(){const a=document.activeElement;return cur==="invoer"||(a&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&a.type==="text")))}
+
+/* ---------- Dashboard ---------- */
+function vDashboard(){
+  const now=new Date(),C=closedList();
+  const total=sumP(C);
+  const m0=new Date(now.getFullYear(),now.getMonth(),1),pm0=new Date(now.getFullYear(),now.getMonth()-1,1);
+  const month=sumP(C.filter(t=>toD(t.closeDate)>=m0));
+  const sc=trades.filter(t=>t.score!=null);
+  const avg=sc.length?sc.reduce((a,t)=>a+t.score,0)/sc.length:null;
+  const open=trades.filter(t=>!isClosed(t)).length;
+  const lm=trades.filter(t=>{const d=toD(t.entryDate);return d&&d>=pm0&&d<m0}).sort(byEntryDesc).slice(0,5);
+  const d30=new Date(sod(now)-29*864e5);
+  const c30=C.filter(t=>toD(t.closeDate)>=d30);
+  const w30=wr(c30),wt=wr(C);
+  const days=[];for(let i=29;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);days.push({k:dayKey(d),d,v:0})}
+  const dm=Object.fromEntries(days.map(x=>[x.k,x]));
+  c30.forEach(t=>{const x=dm[dayKey(toD(t.closeDate))];if(x)x.v+=cc(t).pnl});
+  const s30=days.reduce((a,x)=>a+x.v,0);
+  const lbl=d=>d.getDate()+" "+MND[d.getMonth()];
+  const ax=[0,7,14,21,29].map(i=>'<span>'+lbl(days[i].d)+'</span>').join("");
+  const rows=lm.map(t=>{const c=cc(t);return '<tr class="link" data-go="trade/'+esc(t.id)+'"><th scope="row"><a class="ta" href="#trade/'+esc(t.id)+'">'+esc(t.asset)+'</a></th><td class="hm" style="white-space:nowrap">'+price(t.entry)+' → '+(c.exit!=null?price(c.exit):"—")+'</td><td class="hm">'+dirChip(t.direction)+'</td><td class="num">'+amt(c.pnl)+'</td><td>'+stChip(t.status)+'</td><td class="mut">'+fdd(t.entryDate).slice(0,5)+'</td></tr>'}).join("");
+  return '<div class="hd"><div><p>'+DAG[now.getDay()].replace(/^./,c=>c.toUpperCase())+' '+now.getDate()+' '+MAAND[now.getMonth()]+'</p><h1>Dashboard</h1></div><a class="btn s sm" href="#trades">'+open+(open===1?" trade open":" trades open")+'</a></div>'
+  +'<div class="tiles">'+tile(total<-EPS?"down":"up",total<-EPS?"r":"g","Total PnL",money(total,true),cls(total))+tile(month<-EPS?"down":"up",month<-EPS?"r":"g","PnL this month",money(month,true),cls(month))+tile("star","b","Trade score",avg==null?"—":nf(avg,1,1)+' <small>/ 5</small>')+'</div>'
+  +'<div class="row"><section class="card grow"><div class="ch"><h2>Trades last month <span class="mut" style="font-weight:500">('+MAAND[pm0.getMonth()]+')</span></h2><a class="btn s sm" href="#trades">Alle trades →</a></div>'
+  +(lm.length?'<div class="scroll"><table class="t"><thead><tr><th scope="col">Asset</th><th scope="col" class="hm">Entry → Exit</th><th scope="col" class="hm">Direction</th><th scope="col" class="num">PnL</th><th scope="col">Status</th><th scope="col">Date</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="empty">Geen trades geopend in '+MAAND[pm0.getMonth()]+'.</p>')
+  +'</section><section class="card aside" style="display:flex;flex-direction:column;gap:16px"><h2>Win ratio</h2><div class="rings"><div>'+donut(w30.p,"#22C55E",96,'<b style="font-size:20px">'+pct(w30.p)+'</b>',"Win ratio laatste 30 dagen "+pct(w30.p))+'<p>Laatste 30 dagen</p></div><div>'+donut(wt.p,"#3B82F6",96,'<b style="font-size:20px">'+pct(wt.p)+'</b>',"Win ratio totaal "+pct(wt.p))+'<p>Totaal</p></div></div>'
+  +'<div class="g3"><div class="mini g"><b>'+wt.w+'</b><p>Winners</p></div><div class="mini r"><b>'+wt.l+'</b><p>Losers</p></div><div class="mini"><b>'+wt.n+'</b><p>Closed</p></div></div></section></div>'
+  +'<section class="card"><div class="ch"><h2>P&amp;L last 30 days</h2><span class="'+cls(s30)+'" style="font-weight:600">'+money(s30,true)+'</span></div>'
+  +vbars(days.map(x=>({v:x.v,title:lbl(x.d)+": "+money(x.v,true)})),170,{empty:"Geen gesloten trades in de laatste 30 dagen.",aria:"PnL per dag, laatste 30 dagen, totaal "+money(s30,true)})
+  +(s30||days.some(x=>x.v)?'<div class="axis">'+ax+'</div>':'')+'</section>';
+}
+
+/* ---------- Trades ---------- */
+const TL={st:"Alle",q:""};
+function vTrades(){
+  let L=[...trades].sort(byEntryDesc);
+  if(TL.st!=="Alle")L=L.filter(t=>t.status===TL.st);
+  if(TL.q)L=L.filter(t=>(t.asset||"").toLowerCase().includes(TL.q.toLowerCase()));
+  const seg=["Alle","Open","Closed"].map(s=>'<button type="button" class="opt sm" data-act="tlst" data-v="'+s+'" aria-checked="'+(TL.st===s)+'" role="radio">'+s+'</button>').join("");
+  const rows=L.map(t=>{const c=cc(t);return '<tr class="link" data-go="trade/'+esc(t.id)+'"><th scope="row"><a class="ta" href="#trade/'+esc(t.id)+'">'+esc(t.asset)+'</a></th><td class="mut" style="white-space:nowrap">'+fdt(t.entryDate)+'</td><td class="hm">'+dirChip(t.direction)+'</td><td class="hm">'+esc(t.type||"—")+'</td><td class="hm" style="white-space:nowrap">'+price(t.entry)+' → '+(c.exit!=null?price(c.exit):"—")+'</td><td class="num hm">'+(c.contracts!=null?"$"+nf(c.contracts,2,2):"—")+'</td><td class="num">'+amt(c.pnl)+'</td><td>'+stChip(t.status)+'</td></tr>'}).join("");
+  return '<div class="hd"><div><p>'+trades.length+' trades in totaal</p><h1>Trades</h1></div><a class="btn" href="#invoer">'+ic("plus","#fff",18,2.5)+'Nieuwe trade</a></div>'
+  +'<section class="card"><div class="filters" style="margin-bottom:14px"><div class="opts" role="radiogroup" aria-label="Status">'+seg+'</div><input type="text" class="inp" id="tl-q" placeholder="Zoek op asset" aria-label="Zoek op asset" value="'+esc(TL.q)+'" style="max-width:220px;height:38px;border-radius:999px"></div>'
+  +(L.length?'<div class="scroll"><table class="t"><thead><tr><th scope="col">Asset</th><th scope="col">Entry date</th><th scope="col" class="hm">Direction</th><th scope="col" class="hm">Type</th><th scope="col" class="hm">Entry → Exit</th><th scope="col" class="num hm">Size</th><th scope="col" class="num">PnL</th><th scope="col">Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="empty">'+(trades.length?"Geen trades gevonden.":"Nog geen trades. Voeg je eerste trade toe via Invoer, of importeer je trades bij Instellingen.")+'</p>')
+  +'</section>';
+}
+
+/* ---------- Trade-detail ---------- */
+let noteDraft=null,labAdd=false;
+function vDetail(id){
+  const t=byId(id);
+  if(!t)return '<div class="hd"><div><h1>Trade niet gevonden</h1></div></div><p class="empty">Deze trade bestaat niet (meer). <a href="#trades" style="color:#60A5FA">Naar alle trades</a></p>';
+  const c=cc(t);
+  const kv=(l,v)=>'<div class="mini"><p>'+l+'</p><b>'+v+'</b></div>';
+  const tpRows=c.tps.map((x,i)=>'<tr><td><span class="chip '+(x.hit?"g":"n")+'">'+(x.hit?"✓ Geraakt":"Open")+'</span>'+(x.hit&&x.hitTime?'<div class="mut" style="font-size:11px;margin-top:3px">'+fdt(x.hitTime)+'</div>':'')+'</td><th scope="row">TP'+(i+1)+'</th><td class="num">'+pct(x.pct,1)+'</td><td class="num hm">'+(x.qty!=null?nf(x.qty,2,2):"—")+'</td><td class="num">'+price(x.price)+'</td><td class="num">'+rr(x.rr)+'</td><td class="num">'+(x.hit?amt(x.pnl,true):'<span class="mut">'+money(x.pnl,true)+'</span>')+'</td></tr>').join("");
+  const slRow='<tr><td><span class="chip '+(t.slHit?"r":"n")+'">'+(t.slHit?"✓ Geraakt":"Open")+'</span>'+(t.slHit&&t.slHitTime?'<div class="mut" style="font-size:11px;margin-top:3px">'+fdt(t.slHitTime)+'</div>':'')+'</td><th scope="row">SL</th><td class="num">'+pct(c.slPct,1)+'</td><td class="num hm">'+(c.slQty!=null?nf(c.slQty,2,2):"—")+'</td><td class="num">'+price(c.slPrice)+(c.slPrice!==t.sl?' <span class="mut" style="font-size:11px">(was '+price(t.sl)+')</span>':'')+'</td><td class="num">'+rr(c.slRR)+'</td><td class="num">'+(t.slHit?amt(c.slPnl,true):'<span class="mut">'+money(c.slPnl,true)+'</span>')+'</td></tr>';
+  const th='<thead><tr><th scope="col">Hit</th><th scope="col"></th><th scope="col" class="num">%</th><th scope="col" class="num hm">QTY</th><th scope="col" class="num">Price</th><th scope="col" class="num">R/R</th><th scope="col" class="num">PnL</th></tr></thead>';
+  if(noteDraft&&(noteDraft.id!==t.id||noteDraft.v===(t.notes||"")))noteDraft=null;
+  const note=noteDraft?noteDraft.v:(t.notes||"");
+  const labs=allLabels(),mine=new Set(t.labels||[]);
+  const scores=[1,1.5,2,2.5,3,3.5,4,4.5,5];
+  return '<div class="hd"><div><p><a href="#trades" style="color:#97A3B1">← Alle trades</a> · ID '+esc(t.id)+'</p><h1>'+esc(t.asset)+' '+dirChip(t.direction)+(t.type?'<span class="chip b">'+esc(t.type)+'</span>':'')+stChip(t.status)+(c.style?'<span class="chip n">'+c.style+'</span>':'')+'</h1></div><div class="btns"><a class="btn s" href="#invoer/'+esc(t.id)+'">'+ic("pen")+'Bewerken</a><button type="button" class="btn d" data-act="del">'+ic("trash")+'Verwijderen</button></div></div>'
+  +'<div class="tiles">'+tile(sgn(c.pnl)<0?"down":"up",sgn(c.pnl)<0?"r":"g","PnL"+(c.R!=null&&isClosed(t)?" · "+rmult(c.R):""),money(c.pnl,true),cls(c.pnl))+tile("swap","b","Entry → Exit",price(t.entry)+' → '+(c.exit!=null?price(c.exit):"—"))+tile("clock","n","Trade duration",isClosed(t)?dur(c.duration):"Loopt nog")+'</div>'
+  +'<section class="card"><div class="ch"><h2>Trade information</h2></div><div class="kv">'+kv("Entry date",fdt(t.entryDate))+kv("Close date",isClosed(t)?fdt(t.closeDate):"—")+kv("Account size","$"+nf(t.account||0,2,2))+kv("Risk",pct(t.risk,2)+" · "+money(c.cost))+kv("Size (contracts)",c.contracts!=null?"$"+nf(c.contracts,2,2):"—")+kv("Initial target",price(t.target))+kv("Initial stop loss",price(t.sl))+kv("Potential profit",money(c.potential))+kv("Potential R/R",c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</div></section>'
+  +'<div class="row"><section class="card half"><div class="ch"><h2>Take profit &amp; stop loss</h2></div><div class="scroll"><table class="t">'+th+'<tbody>'+tpRows+slRow+'</tbody></table></div></section></div>'
+  +'<div class="row"><section class="card half" style="display:flex;flex-direction:column;gap:12px"><h2>Notes</h2><textarea class="inp" id="d-note" aria-label="Notitie" placeholder="Wat ging goed, wat kan beter?">'+esc(note)+'</textarea><div class="btns"><button type="button" class="btn sm" data-act="note" id="b-note"'+(note===(t.notes||"")?" disabled":"")+'>Notitie opslaan</button></div>'
+  +'<div><h3 style="margin-top:6px">Fout-labels</h3><div class="opts">'+labs.map(l=>'<button type="button" class="opt sm lab" data-act="dlab" data-v="'+esc(l)+'" aria-pressed="'+mine.has(l)+'">'+esc(l)+'</button>').join("")+(labAdd?'<span class="newlab"><input type="text" class="inp" id="d-newlab" placeholder="Nieuw label" aria-label="Nieuw label" maxlength="40"><button type="button" class="btn sm" data-act="dlabok">Toevoegen</button></span>':'<button type="button" class="opt sm add" data-act="dlabadd">+ Eigen label</button>')+'</div></div></section>'
+  +'<section class="card half" style="display:flex;flex-direction:column;gap:12px"><h2>Score</h2><p class="sub" style="margin:0">Hoe goed volgde je je plan? Tik nog een keer om te wissen.</p><div class="opts" role="radiogroup" aria-label="Score">'+scores.map(s=>'<button type="button" role="radio" class="opt" data-act="score" data-v="'+s+'" aria-checked="'+(t.score===s)+'" style="min-width:52px">'+nf(s,0,1)+'</button>').join("")+'</div></section></div>';
+}
+
+/* ---------- Invoer ---------- */
+let F=null,formErr=[];
+const blankTP=()=>({pct:"",price:"",hit:false,hitTime:null});
+const sv=v=>v==null?"":String(v);
+const p100=v=>v==null?"":String(+(v*100).toFixed(6));
+function formFrom(t){
+  if(!t){
+    const last=[...trades].sort(byEntryDesc)[0];
+    return {id:null,asset:"",direction:"Long",account:last?sv(last.account):"",risk:last?p100(last.risk):"",entry:"",target:"",sl:"",status:"Open",type:null,tps:[blankTP()],slHit:false,slHitTime:null,slPrice:"",labels:[],entryDate:null,editDate:false};
+  }
+  return {id:t.id,asset:t.asset||"",direction:t.direction||"Long",account:sv(t.account),risk:p100(t.risk),entry:sv(t.entry),target:sv(t.target),sl:sv(t.sl),status:t.status||"Open",type:t.type||null,
+    tps:(t.tps&&t.tps.length?t.tps:[{}]).map(x=>({pct:p100(x.pct),price:sv(x.price),hit:!!x.hit,hitTime:x.hitTime||null})),
+    slHit:!!t.slHit,slHitTime:t.slHitTime||null,slPrice:t.slPrice!=null&&t.slPrice!==t.sl?sv(t.slPrice):"",labels:[...(t.labels||[])],entryDate:t.entryDate||null,editDate:true};
+}
+function tradeFromForm(){
+  const base=F.id?byId(F.id):null;
+  const n100=v=>{const x=num(v);return x==null?null:x/100};
+  return {...(base||{}),id:F.id,asset:F.asset.trim().toUpperCase(),direction:F.direction,account:num(F.account),risk:n100(F.risk),entry:num(F.entry),target:num(F.target),sl:num(F.sl),status:F.status,type:F.type,
+    tps:F.tps.map(x=>({pct:n100(x.pct),price:num(x.price),hit:!!x.hit,hitTime:x.hit?x.hitTime:null})),
+    slHit:F.slHit,slHitTime:F.slHit?F.slHitTime:null,slPrice:num(F.slPrice)!=null?num(F.slPrice):num(F.sl),labels:[...F.labels],entryDate:F.entryDate,
+    notes:base?base.notes||"":"",score:base&&base.score!=null?base.score:null,closeDate:base?base.closeDate||null:null};
+}
+function vInvoer(id){
+  const t=id?byId(id):null;
+  if(id&&!t)return '<div class="hd"><div><h1>Trade niet gevonden</h1></div></div>';
+  F=formFrom(t);formErr=[];
+  return '<div class="hd"><div><p>'+(t?'Trade '+esc(t.id):'Nieuwe trade')+'</p><h1>'+(t?'Trade bewerken':'Nieuwe trade')+'</h1></div></div><div id="inv"></div>';
+}
+function inp(id,label,val,ph,attrs){return '<div><label for="'+id+'">'+label+'</label><input id="'+id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(val)+'" placeholder="'+esc(ph||"")+'"'+(attrs||"")+'></div>'}
+function initInvoer(){
+  if(!F)return;
+  const o=(grp,v,cur,rol)=>'<button type="button" role="radio" data-act="'+grp+'" data-v="'+v+'" aria-checked="'+(cur===v)+'">'+v+'</button>';
+  const labs=allLabels();for(const l of F.labels)if(!labs.includes(l))labs.push(l);
+  const dt=F.entryDate?F.entryDate.slice(0,16):"";
+  $("inv").innerHTML='<div class="row" style="align-items:flex-start"><form class="f grow" id="f-inv" style="display:flex;flex-direction:column;gap:18px" novalidate autocomplete="off">'
+  +'<section class="card" style="display:flex;flex-direction:column;gap:16px"><h2>Trade setup</h2><div class="fg">'
+  +'<div><label for="i-asset">Asset</label><input id="i-asset" type="text" autocapitalize="characters" value="'+esc(F.asset)+'" placeholder="bijv. BTC" data-k="asset"></div>'
+  +'<div><span class="lb" id="lb-dir">Direction</span><div class="seg" role="radiogroup" aria-labelledby="lb-dir">'+o("dir","Long",F.direction)+o("dir","Short",F.direction)+'</div></div>'
+  +inp("i-account","Account size $",F.account,"1300",' data-k="account"')+inp("i-risk","Risk in %",F.risk,"1",' data-k="risk"')
+  +inp("i-entry","Entry price",F.entry,"",' data-k="entry"')+inp("i-target","Initial target price",F.target,"",' data-k="target"')
+  +inp("i-sl","Initial stop loss price",F.sl,"",' data-k="sl"')
+  +'<div><span class="lb" id="lb-st">Status</span><div class="seg" role="radiogroup" aria-labelledby="lb-st" id="seg-st">'+o("st","Open",F.status)+o("st","Closed",F.status)+'</div></div>'
+  +'</div><div><span class="lb" id="lb-type">Type of trade</span><div class="opts" role="radiogroup" aria-labelledby="lb-type">'+TYPES.map(x=>'<button type="button" class="opt" role="radio" data-act="type" data-v="'+x+'" aria-checked="'+(F.type===x)+'">'+x+'</button>').join("")+'</div></div>'
+  +'<div id="dt-wrap">'+(F.editDate?'<label for="i-date">Entry date</label><input id="i-date" type="datetime-local" step="60" value="'+esc(dt)+'" style="max-width:260px">':'<p class="sub" style="margin:0">Entry date wordt automatisch het moment van opslaan. <button type="button" class="linkb" data-act="dtedit" style="padding:4px">Zelf invullen</button></p>')+'</div>'
+  +'</section>'
+  +'<section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="ch" style="margin:0"><h2>Take profits</h2><button type="button" class="btn s sm" data-act="tpadd" id="b-tpadd">+ Add take profit</button></div>'
+  +'<div class="scroll"><table class="t tt"><thead><tr><th scope="col" style="width:11%">Hit</th><th scope="col" style="width:15%">TP %</th><th scope="col" style="width:15%">QTY</th><th scope="col" style="width:21%">Price</th><th scope="col" style="width:12%">R/R</th><th scope="col" style="width:15%">PnL</th><th scope="col" style="width:11%"></th></tr></thead><tbody id="tp-body"></tbody></table></div></section>'
+  +'<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Stop loss</h2><div class="scroll"><table class="t tt"><thead><tr><th scope="col" style="width:11%">Hit</th><th scope="col" style="width:15%">SL %</th><th scope="col" style="width:15%">QTY</th><th scope="col" style="width:21%">Price</th><th scope="col" style="width:12%">R/R</th><th scope="col" style="width:15%">PnL</th><th scope="col" style="width:11%"></th></tr></thead><tbody><tr>'
+  +'<td><div class="hitc"><input type="checkbox" id="i-slhit" aria-label="SL geraakt"'+(F.slHit?" checked":"")+'><span id="sl-time"></span></div></td><td id="sl-pct" class="mut"></td><td id="sl-qty" class="mut"></td><td><input type="text" inputmode="decimal" id="i-slprice" aria-label="SL prijs (laat leeg voor de initial stop loss)" value="'+esc(F.slPrice)+'" placeholder="'+esc(F.sl)+'"></td><td id="sl-rr"></td><td id="sl-pnl"></td><td></td></tr></tbody></table></div>'
+  +'<p class="note">SL % rekent vanzelf mee: wat er na geraakte TP\'s nog openstaat. SL geraakt of alle TP\'s geraakt → status wordt Closed. Verplaats je je stop (bijv. naar break-even), vul dan de nieuwe SL-prijs in.</p></section>'
+  +'<section class="card" style="display:flex;flex-direction:column;gap:12px"><div><h2>Fout-labels <span class="mut" style="font-weight:500">(optioneel)</span></h2><p class="sub">Wat ging er mis? Kies er zoveel als je wilt, ook achteraf.</p></div><div class="opts" id="i-labs">'+labs.map(l=>'<button type="button" class="opt lab" data-act="lab" data-v="'+esc(l)+'" aria-pressed="'+F.labels.includes(l)+'">'+esc(l)+'</button>').join("")+'<button type="button" class="opt add" data-act="labadd" id="b-labadd">+ Eigen label</button><span class="newlab" id="i-newlab-w" hidden><input type="text" class="inp" id="i-newlab" placeholder="Nieuw label" aria-label="Nieuw label" maxlength="40"><button type="button" class="btn sm" data-act="labok">Toevoegen</button></span></div></section>'
+  +'<div id="f-err"></div>'
+  +'<div class="btns"><button type="submit" class="btn" style="min-height:48px;padding:0 26px;font-size:15px">'+(F.id?"Wijzigingen opslaan":"Trade opslaan")+'</button><button type="button" class="btn s" data-act="cancel" style="min-height:48px">Annuleren</button></div>'
+  +'</form><aside class="card aside" style="display:flex;flex-direction:column;gap:14px;position:sticky;top:20px"><h2>Position and risk</h2><div id="risk-box"></div></aside></div>';
+  renderTPs();recalc();
+}
+function renderTPs(){
+  const one=F.tps.length<=1;
+  $("tp-body").innerHTML=F.tps.map((x,i)=>'<tr><td><div class="hitc"><input type="checkbox" data-tp="'+i+'" data-k="hit" aria-label="TP'+(i+1)+' geraakt"'+(x.hit?" checked":"")+'><span id="tp-t'+i+'">'+(x.hit?fhm(x.hitTime):"")+'</span></div></td><td><input type="text" inputmode="decimal" data-tp="'+i+'" data-k="pct" aria-label="TP'+(i+1)+' procent" value="'+esc(x.pct)+'" placeholder="%"></td><td id="tp-q'+i+'" class="mut"></td><td><input type="text" inputmode="decimal" data-tp="'+i+'" data-k="price" aria-label="TP'+(i+1)+' prijs" value="'+esc(x.price)+'"></td><td id="tp-r'+i+'"></td><td id="tp-p'+i+'"></td><td><button type="button" class="x" data-act="tpdel" data-i="'+i+'" aria-label="TP'+(i+1)+' verwijderen"'+(one?" disabled":"")+'>✕</button></td></tr>').join("");
+  const b=$("b-tpadd");if(b)b.disabled=F.tps.length>=10;
+}
+function autoStatus(){const c=calc(tradeFromForm());F.status=c.autoClosed?"Closed":"Open"}
+function recalc(){
+  if(!$("risk-box"))return;
+  const t=tradeFromForm(),c=calc(t);
+  c.tps.forEach((x,i)=>{
+    const q=$("tp-q"+i);if(!q)return;
+    q.textContent=x.qty!=null?nf(x.qty,1,1):"—";$("tp-r"+i).textContent=rr(x.rr);$("tp-p"+i).innerHTML=x.pnl!=null?amt(x.pnl,x.hit):'<span class="mut">—</span>';
+  });
+  $("sl-pct").textContent=pct(c.slPct,1);$("sl-qty").textContent=c.slQty!=null?nf(c.slQty,1,1):"—";
+  $("sl-rr").textContent=rr(c.slRR);$("sl-pnl").innerHTML=c.slPnl!=null?amt(c.slPnl,F.slHit):'<span class="mut">—</span>';
+  $("sl-time").textContent=F.slHit?fhm(F.slHitTime):"";
+  $("i-slprice").placeholder=F.sl;
+  document.querySelectorAll("#seg-st button").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.v===F.status)));
+  const p=c.potential,cost=c.cost;
+  const share=p!=null&&cost&&p>0?cost/(cost+p):null;
+  const C=2*Math.PI*40;
+  $("risk-box").innerHTML='<div class="donut" style="width:140px;height:140px;margin:4px auto"><svg width="140" height="140" viewBox="0 0 96 96" role="img" aria-label="Risico '+money(cost)+' tegenover mogelijke winst '+money(p)+'"><circle cx="48" cy="48" r="40" fill="none" stroke="'+(share!=null?"#22C55E":"#2E3843")+'" stroke-width="10"/>'+(share!=null?'<circle cx="48" cy="48" r="40" fill="none" stroke="#F87171" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(share*C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 48 48)"/>':'')+'</svg><span><b style="font-size:22px">'+(c.prr!=null?nf(c.prr,2,2):"—")+'</b><small>R/R</small></span></div>'
+  +'<div class="g2"><div class="mini"><p>Contracts</p><b>'+(c.contracts!=null?nf(c.contracts,2,2):"—")+'</b></div><div class="mini"><p>R/R ratio</p><b>'+(c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</b></div><div class="mini r"><p>Stop loss cost</p><b>'+money(cost)+'</b></div><div class="mini g"><p>Potential profit</p><b>'+money(p)+'</b></div></div>'
+  +(F.slHit||F.tps.some(x=>x.hit)?'<div class="mini" style="text-align:center"><p>PnL tot nu toe</p><b class="'+cls(c.pnl)+'">'+money(c.pnl,true)+'</b></div>':'');
+  const sum=t.tps.reduce((a,x)=>a+(x.pct||0),0);
+  const warn=[];
+  if(sum>1+1e-9)warn.push("De TP-percentages tellen op tot "+pct(sum,1)+", meer dan 100%.");
+  if(t.entry>0&&t.sl>0&&((t.direction==="Long"&&t.sl>=t.entry)||(t.direction==="Short"&&t.sl<=t.entry)))warn.push(t.direction==="Long"?"Bij een Long moet de initial stop loss onder de entry liggen.":"Bij een Short moet de initial stop loss boven de entry liggen.");
+  showErr(formErr.length?formErr:warn,!formErr.length);
+}
+function showErr(list,soft){
+  const el=$("f-err");if(!el)return;
+  el.innerHTML=list.length?'<div class="err" role="alert">'+(soft?"Let op:":"Dit moet nog goed:")+'<ul>'+list.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':"";
+}
+function validate(t){
+  const e=[];
+  if(!t.asset)e.push("Vul een asset in.");
+  if(!(t.account>0))e.push("Vul een account size in (groter dan 0).");
+  if(!(t.risk>0&&t.risk<1))e.push("Vul een risk in % in (bijvoorbeeld 1).");
+  if(!(t.entry>0))e.push("Vul een entry price in.");
+  if(!(t.sl>0))e.push("Vul een initial stop loss price in.");
+  else if(t.entry>0&&((t.direction==="Long"&&t.sl>=t.entry)||(t.direction==="Short"&&t.sl<=t.entry)))e.push(t.direction==="Long"?"Bij een Long moet de initial stop loss onder de entry liggen.":"Bij een Short moet de initial stop loss boven de entry liggen.");
+  const sum=t.tps.reduce((a,x)=>a+(x.pct||0),0);
+  if(sum>1+1e-9)e.push("De TP-percentages tellen op tot "+pct(sum,1)+". Dat mag maximaal 100% zijn.");
+  t.tps.forEach((x,i)=>{if(x.hit&&(x.pct==null||x.price==null))e.push("TP"+(i+1)+" is geraakt, maar mist een percentage of prijs.");if((x.pct==null)!==(x.price==null)&&!x.hit&&(x.pct!=null||x.price!=null))e.push("Vul bij TP"+(i+1)+" zowel het percentage als de prijs in.")});
+  if(F.editDate&&$("i-date")&&$("i-date").value&&!toD($("i-date").value))e.push("De entry date klopt niet.");
+  return e;
+}
+async function submitForm(){
+  if($("i-date")&&$("i-date").value)F.entryDate=$("i-date").value.length===16?$("i-date").value+":00":$("i-date").value;
+  const t=tradeFromForm();
+  formErr=validate(t);
+  if(formErr.length){recalc();$("f-err").scrollIntoView({block:"center",behavior:"smooth"});return}
+  const now=isoNow(),isNew=!t.id;
+  if(isNew)t.id=tradeId();
+  if(!t.entryDate)t.entryDate=now;
+  t.tps=t.tps.filter(x=>x.pct!=null||x.price!=null||x.hit);
+  if(!t.tps.length)t.tps=[];
+  if(t.status==="Closed"){if(!t.closeDate)t.closeDate=now}else t.closeDate=null;
+  if(!t.slHit)t.slHitTime=null;
+  t.updated=now;
+  setLocal(t);F=null;
+  go("trade/"+t.id);
+  toast(isNew?"Trade toegevoegd":"Trade bijgewerkt");
+  await saveTrades([t]);
+}
+
+/* ---------- Performance ---------- */
+const P={per:"Alles",dir:"Alle",cal:null};
+function vPerformance(){
+  const now=new Date();
+  const from=P.per==="30D"?new Date(sod(now)-29*864e5):P.per==="90D"?new Date(sod(now)-89*864e5):P.per==="Dit jaar"?new Date(now.getFullYear(),0,1):null;
+  const base=closedList().filter(t=>!from||toD(t.closeDate)>=from).sort(byClose);
+  const L=P.dir==="Alle"?base:base.filter(t=>t.direction===P.dir);
+  const fbtn=(k,v)=>'<button type="button" role="radio" class="opt sm" data-act="pf" data-k="'+k+'" data-v="'+v+'" aria-checked="'+(P[k]===v)+'">'+v+'</button>';
+  const head='<div class="hd"><div><p>'+L.length+' gesloten trades in deze selectie</p><h1>Performance</h1></div></div>'
+  +'<div class="filters"><div class="opts" role="radiogroup" aria-label="Periode">'+["30D","90D","Dit jaar","Alles"].map(v=>fbtn("per",v)).join("")+'</div><div class="opts" role="radiogroup" aria-label="Richting">'+["Alle","Long","Short"].map(v=>fbtn("dir",v)).join("")+'</div></div>';
+  const calHtml=calendar(P.dir==="Alle"?closedList():closedList().filter(t=>t.direction===P.dir));
+  if(!L.length)return head+'<p class="empty">Nog geen gesloten trades in deze selectie.</p>'+calHtml;
+  const pn=L.map(t=>cc(t).pnl),W=pn.filter(v=>v>EPS),Lo=pn.filter(v=>v<-EPS);
+  const gw=W.reduce((a,b)=>a+b,0),gl=-Lo.reduce((a,b)=>a+b,0),net=gw-gl;
+  const pf=gl>EPS?gw/gl:null;
+  const Rs=L.map(t=>cc(t).R).filter(v=>v!=null);
+  const expR=Rs.length?Rs.reduce((a,b)=>a+b,0)/Rs.length:null;
+  let eq=0,peak=0,mdd=0;pn.forEach(v=>{eq+=v;peak=Math.max(peak,eq);mdd=Math.max(mdd,peak-eq)});
+  let sw=0,sl=0,cw=0,cl=0;pn.forEach(v=>{if(v>EPS){cw++;cl=0}else if(v<-EPS){cl++;cw=0}sw=Math.max(sw,cw);sl=Math.max(sl,cl)});
+  const w=wr(L);
+  const kpi=(l,v,c,s,fs)=>'<div class="card" style="padding:16px"><p class="sub" style="margin:0">'+l+'</p><p style="margin:4px 0 0;font-size:'+(fs||22)+'px;font-weight:800;white-space:nowrap" class="'+(c||"")+'">'+v+'</p>'+(s?'<p class="sub">'+s+'</p>':'')+'</div>';
+  let h=head+'<div class="tiles sm">'
+  +kpi("Net PnL",money(net,true),cls(net),L.length+" trades")
+  +kpi("Win ratio",pct(w.p),"",w.w+" W · "+w.l+" L")
+  +kpi("Profit factor",pf!=null?nf(pf,2,2):(gw>EPS?"∞":"—"),pf!=null?(pf>=1?"pos":"neg"):"","winst ÷ verlies")
+  +kpi("Expectancy",money(net/L.length,true),cls(net),"per trade · "+rmult(expR))
+  +kpi("Gem. winst / verlies",'<span class="pos">'+(W.length?money(gw/W.length):"—")+'</span> <span class="mut" style="font-weight:500">/</span> <span class="neg">'+(Lo.length?money(-gl/Lo.length):"—")+'</span>',"","",18)
+  +kpi("Max drawdown",mdd>EPS?money(-mdd):"$0.00",mdd>EPS?"neg":"","grootste daling vanaf een top")
+  +kpi("Langste reeks",'<span class="pos">'+sw+' W</span> <span class="mut" style="font-weight:500">·</span> <span class="neg">'+sl+' L</span>')
+  +'</div>';
+  // equity curve
+  h+='<section class="card"><div class="ch"><h2>Equity curve</h2><span class="'+cls(net)+'" style="font-weight:600">'+money(net,true)+'</span></div>'+equity(L)+'<div class="axis"><span>Trade 1</span><span>Trade '+L.length+'</span></div></section>';
+  // long vs short + per type
+  const ls=["Long","Short"].map(d=>{const S=base.filter(t=>t.direction===d),x=wr(S),p=sumP(S);return '<div class="mini" style="padding:14px;display:flex;gap:14px;align-items:center">'+donut(x.p,d==="Long"?"#22C55E":"#F87171",72,'<b style="font-size:14px">'+pct(x.p)+'</b>',d+" win ratio "+pct(x.p))+'<div><p style="font-size:12px">'+dirChip(d)+'</p><b class="'+cls(p)+'" style="font-size:18px">'+money(p,true)+'</b><p>'+S.length+' trades · '+x.w+' W / '+x.l+' L</p></div></div>'}).join("");
+  const types=[...new Set(L.map(t=>t.type||"Geen type"))];
+  const ty=types.map(tp=>{const S=L.filter(t=>(t.type||"Geen type")===tp),x=wr(S),p=sumP(S);return '<div style="text-align:center;min-width:110px">'+donut(x.p,"#3B82F6",84,'<b style="font-size:16px">'+pct(x.p)+'</b>',tp+" win ratio "+pct(x.p))+'<p style="margin:6px 0 0;font-weight:700;color:#fff">'+esc(tp)+'</p><p style="margin:2px 0 0;font-size:12px" class="mut">'+x.w+' W / '+x.l+' L · <span class="'+cls(p)+'">'+money(p,true)+'</span></p></div>'}).join("");
+  h+='<div class="row"><section class="card half"><div class="ch"><h2>Long vs Short</h2></div><div style="display:flex;flex-direction:column;gap:10px">'+ls+'</div></section>'
+  +'<section class="card half"><div class="ch"><h2>Win ratio per type</h2></div><div style="display:flex;flex-wrap:wrap;gap:18px;justify-content:space-around">'+ty+'</div></section></div>';
+  // per tradestijl
+  const st=STYLES.map(s=>{const S=L.filter(t=>cc(t).style===s),x=wr(S),p=sumP(S),ad=S.length?S.reduce((a,t)=>a+cc(t).duration,0)/S.length:null;
+    return '<div class="mini" style="padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px;margin:0">'+s+'</b><span class="chip n">'+S.length+' trades</span></div><p style="margin-top:4px">'+(s==="Scalp"?"korter dan 1 uur":s==="Daytrade"?"1 tot 24 uur":"langer dan een dag")+'</p><div class="g2" style="margin-top:10px"><div><p>Win ratio</p><b>'+pct(x.p)+'</b></div><div><p>PnL</p><b class="'+cls(p)+'">'+(S.length?money(p,true):"—")+'</b></div></div><p style="margin-top:8px">Gem. duur: '+(ad!=null?dur(ad):"—")+'</p></div>'}).join("");
+  h+='<section class="card"><div class="ch"><div><h2>Per tradestijl</h2><p class="sub">Automatisch bepaald uit hoe lang de trade openstond.</p></div></div><div class="st3">'+st+'</div></section>';
+  // R-verdeling + TP-hitrate
+  const RB=[["≤ −1R",r=>r<=-1],["−1 – 0R",r=>r>-1&&r<0],["0 – 1R",r=>r>=0&&r<1],["1 – 2R",r=>r>=1&&r<2],["2 – 3R",r=>r>=2&&r<3],["3R +",r=>r>=3]];
+  const rcount=RB.map(([lb,f])=>({lb,n:Rs.filter(f).length}));
+  const rmax=Math.max(1,...rcount.map(x=>x.n));
+  const rb='<div class="bars" role="img" aria-label="Resultaat in R: '+rcount.map(x=>x.lb+" "+x.n).join(", ")+'" style="gap:10px">'+rcount.map((x,i)=>'<div class="c"><div class="vl">'+x.n+'</div><div class="u" style="height:130px"><i style="height:'+(x.n?Math.max(4,Math.round(x.n/rmax*130)):0)+'px;background:'+(i<2?"#F87171":"#22C55E")+'"></i></div><div class="lb">'+x.lb+'</div></div>').join("")+'</div>';
+  const hr=[1,2,3].map(n=>{const S=L.filter(t=>(t.tps||[]).length>=n),k=S.filter(t=>t.tps[n-1].hit).length;return {lb:"TP"+n,p:S.length?k/S.length:null,s:k+" van "+S.length}});
+  const t1=L.filter(t=>t.tps&&t.tps[0]&&t.tps[0].hit),be=t1.filter(t=>t.slHit&&Math.abs((t.slPrice!=null?t.slPrice:t.sl)-t.entry)<=Math.abs(t.entry)*1e-6).length;
+  hr.push({lb:"BE-stop na TP1",p:t1.length?be/t1.length:null,s:be+" van "+t1.length,c:"#FBBF24"});
+  const hb=hr.map(x=>'<div class="hbar"><span>'+x.lb+'</span><div class="tr"><i style="width:'+(x.p!=null?Math.round(x.p*100):0)+'%;background:'+(x.c||"#22C55E")+'"></i></div><span style="white-space:nowrap"><b>'+pct(x.p)+'</b> <span class="mut" style="font-size:12px">('+x.s+')</span></span></div>').join("");
+  h+='<div class="row"><section class="card half"><div class="ch"><div><h2>Resultaat in R</h2><p class="sub">1R = je risico per trade (stop loss cost).</p></div></div>'+rb+'</section>'
+  +'<section class="card half"><div class="ch"><div><h2>TP-hitrate</h2><p class="sub">Hoe vaak haal je je take profits? BE-stop: SL op je entry geraakt na TP1.</p></div></div>'+hb+'</section></div>';
+  // score + weekdag
+  const SB=[["1 – 2",s=>s<=2],["2.5 – 3",s=>s>2&&s<=3],["3.5 – 4",s=>s>3&&s<=4],["4.5 – 5",s=>s>4]];
+  const sc=SB.map(([lb,f])=>{const S=L.filter(t=>t.score!=null&&f(t.score));return {lb,n:S.length,v:S.length?sumP(S)/S.length:0}});
+  const noScore=L.filter(t=>t.score==null).length;
+  const wd=[1,2,3,4,5,6,0].map(d=>{const S=L.filter(t=>toD(t.closeDate).getDay()===d),p=sumP(S);return {v:p,lb:DAG[d].slice(0,2).replace(/^./,c=>c.toUpperCase()),title:DAG[d]+": "+money(p,true)+" ("+S.length+" trades)"}});
+  h+='<div class="row"><section class="card half"><div class="ch"><div><h2>Score vs resultaat</h2><p class="sub">Gemiddelde PnL per trade, per score.'+(noScore?" "+noScore+" trades zonder score tellen niet mee.":"")+'</p></div></div>'
+  +vbars(sc.map(x=>({v:x.v,lb:x.lb+" ("+x.n+")",title:"Score "+x.lb+": gemiddeld "+money(x.v,true)+" over "+x.n+" trades"})),150,{gap:12,vals:v=>money(v,true),empty:"Nog geen trades met een score in deze selectie."})+'</section>'
+  +'<section class="card half"><div class="ch"><div><h2>PnL per weekdag</h2><p class="sub">Op de dag dat de trade sloot.</p></div></div>'+vbars(wd,150,{gap:10,vals:v=>money(v,true)})+'</section></div>';
+  // kalender + fout-labels
+  const lab={};L.forEach(t=>(t.labels||[]).forEach(l=>{lab[l]=lab[l]||{n:0,p:0};lab[l].n++;lab[l].p+=cc(t).pnl}));
+  const le=Object.entries(lab).sort((a,b)=>a[1].p-b[1].p);
+  const lmax=Math.max(EPS,...le.map(([,x])=>Math.abs(x.p)));
+  const lb=le.length?le.map(([l,x])=>'<div class="hbar"><span>'+esc(l)+'</span><div class="tr"><i style="width:'+Math.round(Math.abs(x.p)/lmax*100)+'%;background:'+(x.p<0?"#F87171":"#22C55E")+'"></i></div><span style="white-space:nowrap"><b class="'+cls(x.p)+'">'+money(x.p,true)+'</b> <span class="mut" style="font-size:12px">('+x.n+'×)</span></span></div>').join(""):'<p class="empty">Nog geen fout-labels bij deze trades. Zet ze bij Invoer of op het detailscherm van een trade.</p>';
+  h+='<div class="row">'+calHtml.replace('class="card"','class="card half"')+'<section class="card half"><div class="ch"><div><h2>Wat kost je het meest?</h2><p class="sub">Totale PnL van trades met dit fout-label.</p></div></div>'+lb+'</section></div>';
+  // per asset
+  const as=[...new Set(L.map(t=>t.asset))].map(a=>{const S=L.filter(t=>t.asset===a);return {a,S,x:wr(S),p:sumP(S)}}).sort((a,b)=>b.p-a.p);
+  h+='<section class="card"><div class="ch"><h2>Per asset</h2></div><div class="scroll"><table class="t"><thead><tr><th scope="col">Asset</th><th scope="col" class="num">Trades</th><th scope="col" class="num">W / L</th><th scope="col" class="num">Win ratio</th><th scope="col" class="num">Gem. PnL</th><th scope="col" class="num">PnL</th></tr></thead><tbody>'
+  +as.map(r=>'<tr><th scope="row">'+esc(r.a)+'</th><td class="num">'+r.S.length+'</td><td class="num">'+r.x.w+' / '+r.x.l+'</td><td class="num">'+pct(r.x.p)+'</td><td class="num">'+amt(r.p/r.S.length)+'</td><td class="num">'+amt(r.p,true)+'</td></tr>').join("")+'</tbody></table></div></section>';
+  return h;
+}
+function equity(L){
+  let s=0;const pts=[0,...L.map(t=>s+=cc(t).pnl)];
+  const W=600,H=200,p=8,mx=Math.max(0,...pts),mn=Math.min(0,...pts),rg=(mx-mn)||1;
+  const x=i=>p+(W-2*p)*i/Math.max(1,pts.length-1),y=v=>p+(H-2*p)*(mx-v)/rg;
+  const line=pts.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("");
+  const area=line+"L"+x(pts.length-1).toFixed(1)+" "+y(0).toFixed(1)+"L"+x(0).toFixed(1)+" "+y(0).toFixed(1)+"Z";
+  const col=s<-EPS?"#F87171":"#4ADE80";
+  return '<svg viewBox="0 0 600 200" preserveAspectRatio="none" style="width:100%;height:200px;display:block" role="img" aria-label="Equity curve: van $0 naar '+money(s,true)+' over '+L.length+' trades"><defs><linearGradient id="eqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".35"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="600" y1="'+y(0).toFixed(1)+'" y2="'+y(0).toFixed(1)+'" stroke="#3A4552" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="'+area+'" fill="url(#eqg)"/><path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+}
+function calendar(L){
+  const n=new Date();
+  if(!P.cal)P.cal=new Date(n.getFullYear(),n.getMonth(),1);
+  const y=P.cal.getFullYear(),mo=P.cal.getMonth(),days=new Date(y,mo+1,0).getDate(),first=(new Date(y,mo,1).getDay()+6)%7;
+  const map={},cnt={};
+  L.forEach(t=>{const d=toD(t.closeDate);if(d&&d.getFullYear()===y&&d.getMonth()===mo){const k=d.getDate();map[k]=(map[k]||0)+cc(t).pnl;cnt[k]=(cnt[k]||0)+1}});
+  const mx=Math.max(EPS,...Object.values(map).map(Math.abs));
+  const tot=Object.values(map).reduce((a,b)=>a+b,0);
+  let cells=["Ma","Di","Wo","Do","Vr","Za","Zo"].map(d=>'<div class="wd">'+d+'</div>').join("");
+  for(let i=0;i<first;i++)cells+='<div class="d x"></div>';
+  for(let k=1;k<=days;k++){
+    const v=map[k],has=v!=null,a=has?(0.22+0.6*Math.min(1,Math.abs(v)/mx)).toFixed(2):0;
+    const bg=!has?"":v>=0?"background:rgba(34,197,94,"+a+")":"background:rgba(248,113,113,"+a+")";
+    const today=y===n.getFullYear()&&mo===n.getMonth()&&k===n.getDate();
+    cells+='<div class="d'+(today?" today":"")+'" style="'+bg+'" title="'+k+" "+MAAND[mo]+(has?": "+money(v,true)+" ("+cnt[k]+(cnt[k]===1?" trade)":" trades)"):"")+'"><b>'+k+'</b>'+(has?'<span style="color:#fff">'+money(v,true).replace(".00","")+'</span>':'')+'</div>';
+  }
+  return '<section class="card"><div class="ch"><div><h2>Kalender</h2><p class="sub">PnL per dag waarop trades sloten. Maandtotaal: <b class="'+cls(tot)+'">'+money(tot,true)+'</b></p></div><div class="calh"><button type="button" data-act="cal" data-d="-1" aria-label="Vorige maand">‹</button><strong>'+MAAND[mo]+' '+y+'</strong><button type="button" data-act="cal" data-d="1" aria-label="Volgende maand">›</button></div></div><div class="cal">'+cells+'</div></section>';
+}
+
+/* ---------- Instellingen ---------- */
+let imp=null;
+function vSettings(){
+  return '<div class="hd"><div><p>'+trades.length+' trades, versleuteld opgeslagen</p><h1>Instellingen</h1></div></div>'
+  +'<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Ander apparaat koppelen</h2><p class="sub" style="margin:0">Scan de QR-code met de camera van je telefoon. Je telefoon krijgt dan alles wat hij nodig heeft, ook zonder cijfercode. Zet de pagina daarna op je beginscherm.</p><div class="btns"><button type="button" class="btn s" data-act="qr">Telefoon koppelen</button><button type="button" class="btn s" data-act="copy">Kopieer sleutel</button></div><div id="qr-wrap" hidden><div id="qr"></div></div></section>'
+  +'<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Trades importeren</h2><p class="sub" style="margin:0">Kies een importbestand (.json), bijvoorbeeld het bestand met je trades uit de Excel, of een eerder gemaakte back-up. De app versleutelt alles voordat het wordt opgeslagen. Trades die er al zijn, worden overgeslagen.</p><div class="btns"><label class="btn s" style="cursor:pointer">Bestand kiezen<input type="file" id="imp-file" accept=".json,application/json" hidden></label></div><div id="imp-box"></div></section>'
+  +'<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Back-up</h2><p class="sub" style="margin:0">Download al je trades als bestand. Let op: dit bestand is níet versleuteld. Bewaar het ergens veilig.</p><div class="btns"><button type="button" class="btn s" data-act="backup">Back-up downloaden</button></div></section>';
+}
+function normTrade(x){
+  if(!x||typeof x!=="object"||!x.id||!x.asset)return null;
+  const n=v=>v==null||v===""?null:num(v);
+  const t={id:String(x.id),asset:String(x.asset).trim().toUpperCase(),direction:x.direction==="Short"?"Short":"Long",account:n(x.account),risk:n(x.risk),entry:n(x.entry),target:n(x.target),sl:n(x.sl),type:x.type||null,status:x.status==="Closed"?"Closed":"Open",
+    entryDate:x.entryDate||isoNow(),closeDate:x.status==="Closed"?x.closeDate||x.entryDate||isoNow():null,
+    tps:Array.isArray(x.tps)?x.tps.map(p=>({pct:n(p.pct),price:n(p.price),hit:!!p.hit,hitTime:p.hit?p.hitTime||null:null})):[],
+    slHit:!!x.slHit,slHitTime:x.slHit?x.slHitTime||null:null,slPrice:n(x.slPrice)!=null?n(x.slPrice):n(x.sl),notes:x.notes?String(x.notes):"",score:n(x.score),labels:Array.isArray(x.labels)?x.labels.map(String):[]};
+  if(!(t.entry>0)||!(t.sl>0))return null;
+  return t;
+}
+async function readImport(file){
+  const box=$("imp-box");imp=null;
+  try{
+    const j=JSON.parse(await file.text());
+    const list=(Array.isArray(j)?j:j.trades||[]).map(normTrade);
+    const ok=list.filter(Boolean),bad=list.length-ok.length;
+    const nieuw=ok.filter(t=>!byId(t.id));
+    imp=nieuw;
+    box.innerHTML='<div class="note" style="display:flex;flex-direction:column;gap:10px"><span>'+ok.length+' trades gevonden'+(ok.length-nieuw.length?", waarvan "+(ok.length-nieuw.length)+" al in je tradelog staan":"")+(bad?". "+bad+" regels konden niet gelezen worden":"")+'.</span>'+(nieuw.length?'<span><button type="button" class="btn sm" data-act="impgo">'+nieuw.length+' trades importeren</button></span>':'<span>Er is niets nieuws om te importeren.</span>')+'</div>';
+  }catch(e){box.innerHTML='<p class="err">Dit bestand kon niet gelezen worden. Kies het juiste .json-bestand.</p>'}
+}
+async function doImport(){
+  if(!imp||!imp.length)return;
+  const L=imp;imp=null;
+  $("imp-box").innerHTML='<p class="note">Bezig met versleutelen en opslaan…</p>';
+  L.forEach(setLocal);
+  const ok=await saveTrades(L);
+  $("imp-box").innerHTML=ok?'<p class="note" style="background:#123D25;color:#BBF7D0">'+L.length+' trades geïmporteerd en versleuteld opgeslagen. Je kunt het importbestand nu verwijderen.</p>':'<p class="err">Importeren lukte niet. Probeer het opnieuw.</p>';
+}
+function backup(){
+  const data={versie:1,gemaakt:isoNow(),trades:trades.map(({...t})=>t)};
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+  a.download="tradelog-backup-"+dayKey(new Date())+".json";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+/* ---------- interactie ---------- */
+let toastTimer=null;
+function toast(msg){const el=$("toast");el.textContent=msg;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true},3500)}
+function ask(title,text,ok){
+  return new Promise(res=>{const d=$("dlg");$("dlg-t").textContent=title;$("dlg-p").textContent=text;$("dlg-ok").textContent=ok;d.returnValue="";d.onclose=()=>res(d.returnValue==="ja");d.showModal()});
+}
+async function patchTrade(id,fn){
+  const t=byId(id);if(!t)return;
+  keepNote();
+  const n={...t,labels:[...(t.labels||[])],tps:(t.tps||[]).map(x=>({...x}))};fn(n);n.updated=isoNow();
+  setLocal(n);show(true);await saveTrades([n]);
+}
+document.addEventListener("click",async e=>{
+  const g=e.target.closest("tr[data-go]");
+  if(g&&!e.target.closest("a")){go(g.dataset.go);return}
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const a=b.dataset.act,v=b.dataset.v;
+  if(a==="dir"){F.direction=v;b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",String(x===b)));recalc()}
+  else if(a==="st"){F.status=v;recalc()}
+  else if(a==="type"){F.type=F.type===v?null:v;b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",String(x.dataset.v===F.type)))}
+  else if(a==="tpadd"){if(F.tps.length<10){F.tps.push(blankTP());renderTPs();recalc();const l=document.querySelectorAll('#tp-body input[data-k="pct"]');l[l.length-1].focus()}}
+  else if(a==="tpdel"){if(F.tps.length>1){F.tps.splice(+b.dataset.i,1);autoStatus();renderTPs();recalc()}}
+  else if(a==="lab"){const i=F.labels.indexOf(v);if(i<0)F.labels.push(v);else F.labels.splice(i,1);b.setAttribute("aria-pressed",String(i<0))}
+  else if(a==="labadd"){$("b-labadd").hidden=true;$("i-newlab-w").hidden=false;$("i-newlab").focus()}
+  else if(a==="labok")addFormLabel();
+  else if(a==="dtedit"){F.editDate=true;$("dt-wrap").innerHTML='<label for="i-date">Entry date</label><input id="i-date" type="datetime-local" step="60" value="'+isoNow().slice(0,16)+'" style="max-width:260px">';$("i-date").focus()}
+  else if(a==="cancel"){F=null;if(arg)go("trade/"+arg);else history.length>1?history.back():go("dashboard")}
+  else if(a==="tlst"){TL.st=v;show(true)}
+  else if(a==="pf"){P[b.dataset.k]=v;show(true)}
+  else if(a==="cal"){P.cal=new Date(P.cal.getFullYear(),P.cal.getMonth()+ +b.dataset.d,1);show(true)}
+  else if(a==="del"){
+    const t=byId(arg);if(!t)return;
+    if(await ask("Trade verwijderen?","Weet je zeker dat je de "+t.asset+"-trade van "+fdt(t.entryDate)+" wilt verwijderen? Dit kan niet ongedaan worden.","Verwijderen")){
+      trades=trades.filter(x=>x.id!==t.id);go("trades");toast("Trade verwijderd");
+      try{await mutate(d=>{delete d.trades[t.id]})}catch(x){state("Verwijderen lukte niet. Controleer je internet en probeer het opnieuw.",true)}
+    }
+  }
+  else if(a==="note"){const val=$("d-note").value,id=arg;noteDraft=null;await patchTrade(id,t=>{t.notes=val});toast("Notitie opgeslagen")}
+  else if(a==="score"){const s=+v;await patchTrade(arg,t=>{t.score=t.score===s?null:s})}
+  else if(a==="dlab"){await patchTrade(arg,t=>{const i=t.labels.indexOf(v);if(i<0)t.labels.push(v);else t.labels.splice(i,1)})}
+  else if(a==="dlabadd"){labAdd=true;keepNote();show(true);$("d-newlab").focus()}
+  else if(a==="dlabok")addDetailLabel();
+  else if(a==="qr")showQr();
+  else if(a==="copy"){try{await navigator.clipboard.writeText(await koppelcode());toast("Sleutel gekopieerd")}catch(x){toast("Kopiëren lukte niet")}}
+  else if(a==="backup")backup();
+  else if(a==="impgo")doImport();
+});
+function keepNote(){const n=$("d-note");if(n&&arg)noteDraft={id:arg,v:n.value}}
+function addFormLabel(){
+  const el=$("i-newlab"),v=el.value.trim().slice(0,40);if(!v){el.focus();return}
+  if(!F.labels.includes(v))F.labels.push(v);
+  const box=$("i-labs");
+  if(![...box.querySelectorAll('[data-act="lab"]')].some(x=>x.dataset.v===v)){const nb=document.createElement("button");nb.type="button";nb.className="opt lab";nb.dataset.act="lab";nb.dataset.v=v;nb.textContent=v;box.insertBefore(nb,$("b-labadd"))}
+  box.querySelectorAll('[data-act="lab"]').forEach(x=>x.setAttribute("aria-pressed",String(F.labels.includes(x.dataset.v))));
+  el.value="";$("i-newlab-w").hidden=true;$("b-labadd").hidden=false;
+}
+async function addDetailLabel(){
+  const el=$("d-newlab"),v=el.value.trim().slice(0,40);if(!v){el.focus();return}
+  labAdd=false;keepNote();await patchTrade(arg,t=>{if(!t.labels.includes(v))t.labels.push(v)});
+}
+document.addEventListener("input",e=>{
+  const el=e.target;
+  if(el.id==="tl-q"){TL.q=el.value;const pos=el.selectionStart;show(true);const n=$("tl-q");n.focus();n.setSelectionRange(pos,pos);return}
+  if(el.id==="d-note"){const t=byId(arg);$("b-note").disabled=!t||el.value===(t.notes||"");return}
+  if(!F||!el.closest("#f-inv"))return;
+  formErr=[];
+  if(el.dataset.tp!=null){
+    const i=+el.dataset.tp,k=el.dataset.k;
+    if(k==="hit"){F.tps[i].hit=el.checked;F.tps[i].hitTime=el.checked?isoNow():null;$("tp-t"+i).textContent=el.checked?fhm(F.tps[i].hitTime):"";autoStatus()}
+    else{F.tps[i][k]=el.value;if(k==="pct")autoStatus()}
+  }
+  else if(el.id==="i-slhit"){F.slHit=el.checked;F.slHitTime=el.checked?isoNow():null;autoStatus()}
+  else if(el.id==="i-slprice")F.slPrice=el.value;
+  else if(el.dataset.k)F[el.dataset.k]=el.value;
+  else return;
+  recalc();
+});
+document.addEventListener("change",e=>{if(e.target.id==="imp-file"&&e.target.files[0])readImport(e.target.files[0])});
+document.addEventListener("submit",e=>{if(e.target.id==="f-inv"){e.preventDefault();submitForm()}});
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Enter")return;
+  if(e.target.id==="i-newlab"){e.preventDefault();addFormLabel()}
+  else if(e.target.id==="d-newlab"){e.preventDefault();addDetailLabel()}
+  else if(e.target.tagName==="INPUT"&&e.target.closest("#f-inv"))e.preventDefault();
+});
+
+/* ---------- versleuteling en opslag (zoals de agenda-app) ---------- */
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let r="";const a=new Uint8Array(u);for(let i=0;i<a.length;i++)r+=String.fromCharCode(a[i]);return btoa(r)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const ITER=250000,KEYNAME="tradelog.sleutel",TOKNAME="tradelog.token";
+let key=null,meta=null;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+let idbP=null;
+const idb=()=>idbP||(idbP=new Promise((res,rej)=>{try{const r=indexedDB.open("tradelog",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+const idbDo=(mode,fn)=>idb().then(d=>new Promise(r=>{try{const t=d.transaction("kv",mode),q=fn(t.objectStore("kv"));t.oncomplete=()=>r(q&&q.result);t.onerror=t.onabort=()=>r(null)}catch(e){r(null)}})).catch(()=>null);
+const idbGet=k=>Promise.race([idbDo("readonly",s=>s.get(k)),new Promise(r=>setTimeout(()=>r(null),800))]);
+const idbSet=(k,v)=>idbDo("readwrite",s=>s.put(v,k));
+const idbDel=k=>idbDo("readwrite",s=>s.delete(k));
+async function derive(pw,salt,iter){
+  const base=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+}
+async function seal(obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify(obj)));
+  return {v:1,iv:b64(iv),ct:b64(ct)};
+}
+async function unseal(d,k=key){
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(d.iv)},k,unb64(d.ct));
+  return JSON.parse(dec.decode(pt));
+}
+const OWNER="jasperhoogstede7-ux",REPO="tradelog-data",FILE="tradelog.json";
+const LOCAL=location.hostname==="localhost"||location.hostname==="127.0.0.1";
+const API=(LOCAL?location.origin+"/mockapi":"https://api.github.com")+"/repos/"+OWNER+"/"+REPO+"/contents/"+FILE;
+let token=null,doc=null,sha=null,queue=Promise.resolve(),pending=0;
+const strB64=t=>b64(enc.encode(t));
+const b64Str=t=>dec.decode(unb64(t.replace(/\s/g,"")));
+const toUrl=t=>t.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const fromUrl=t=>{t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";return t};
+async function koppelcode(){
+  let k="";try{k=key?"."+toUrl(b64(await crypto.subtle.exportKey("raw",key))):""}catch(e){}
+  return token+k;
+}
+async function bewaarKoppel(code){
+  const m=/^([A-Za-z0-9_]+)(?:\.([A-Za-z0-9_-]{20,}))?$/.exec(code.trim());
+  if(!m)return null;
+  if(m[2]){const v=fromUrl(m[2]);lsSet(KEYNAME,v);await idbSet(KEYNAME,v)}
+  return m[1];
+}
+function gh(method,body,accept){
+  return fetch(API,{method,cache:"no-store",headers:{"Authorization":"Bearer "+token,"Accept":accept||"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+}
+async function fetchDoc(){
+  const r=await gh("GET");
+  if(r.status===404)return {doc:{v:1,meta:null,trades:{}},sha:null};
+  if(r.status===401||r.status===403){const e=new Error("auth");e.auth=true;throw e}
+  if(!r.ok)throw new Error("http "+r.status);
+  const j=await r.json();
+  let text;
+  if(j.content&&j.encoding==="base64")text=b64Str(j.content);
+  else{const r2=await gh("GET",null,"application/vnd.github.raw+json");if(!r2.ok)throw new Error("http "+r2.status);text=await r2.text()}
+  const d=JSON.parse(text);d.trades=d.trades||{};
+  return {doc:d,sha:j.sha};
+}
+function mutate(fn){
+  pending++;
+  const run=queue.catch(()=>{}).then(async()=>{
+    for(let i=0;i<4;i++){
+      const c=await fetchDoc();
+      fn(c.doc);
+      const r=await gh("PUT",{message:"tradelog bijgewerkt",content:strB64(JSON.stringify(c.doc)),...(c.sha?{sha:c.sha}:{})});
+      if(r.ok){const j=await r.json();doc=c.doc;sha=j.content.sha;return true}
+      if(r.status===409||r.status===422)continue;
+      throw new Error("http "+r.status);
+    }
+    throw new Error("conflict");
+  }).finally(()=>{pending--});
+  queue=run;
+  return run;
+}
+async function saveTrades(list){
+  if(!token||!key){state("Niet verbonden: deze wijziging wordt niet bewaard.",true);return false}
+  try{
+    const sealed=await Promise.all(list.map(async t=>[t.id,await seal(t)]));
+    await mutate(d=>{for(const [id,s] of sealed)d.trades[id]=s});
+    state("");return true;
+  }catch(e){state("Opslaan lukte niet. Controleer je internet en probeer het opnieuw.",true);return false}
+}
+function setLocal(t){const i=trades.findIndex(x=>x.id===t.id);if(i<0)trades.push(t);else trades[i]=t}
+function state(msg,bad){const el=$("state");el.textContent=msg||"";el.classList.toggle("err",!!bad)}
+async function applyDoc(){
+  if(!key||!doc)return;
+  const res=await Promise.all(Object.entries(doc.trades||{}).map(async([id,x])=>{try{return {...(await unseal(x)),id}}catch(e){return null}}));
+  trades=res.filter(Boolean);
+  const n=res.length-trades.length;
+  state(n?n+(n===1?" trade kon":" trades konden")+" niet gelezen worden.":"",!!n);
+  if(!busy())show(true);
+}
+async function sync(){
+  if(!token||!key||pending)return;
+  try{const r=await fetchDoc();if(pending)return;if(r.sha!==sha){doc=r.doc;sha=r.sha;await applyDoc()}}catch(e){}
+}
+function unlocked(){
+  $("lock").hidden=true;$("setup").hidden=true;$("view").hidden=false;document.body.classList.remove("locked");
+  ready=true;state("");applyDoc().then(()=>show(true));
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sync()});
+setInterval(sync,30000);
+let pin="",stage="unlock",first="",tryN=0,tryTimer=null;
+function dots(){const n=Math.max(4,pin.length);$("dots").innerHTML=Array.from({length:n},(_,i)=>'<i'+(i<pin.length?' class="on"':'')+'></i>').join("")}
+function lockText(){
+  const t={unlock:["Ontgrendel je tradelog","Typ je cijfercode. Je tradelog gaat vanzelf open."],new1:["Kies een cijfercode","Kies minstens 4 cijfers en tik op ✓. Met deze code worden al je trades versleuteld."],new2:["Typ de code nog een keer","Zo weten we zeker dat je hem goed hebt."]}[stage];
+  $("h-lock").textContent=t[0];$("lock-uitleg").textContent=t[1];
+  $("k-ok").style.visibility=stage==="unlock"?"hidden":"visible";$("lock-warn").hidden=stage==="unlock";$("b-plak").hidden=stage!=="unlock";
+}
+function showLock(vroeg){
+  document.body.classList.add("locked");$("lock").hidden=false;$("setup").hidden=true;$("view").hidden=true;state("");
+  stage=meta||vroeg?"unlock":"new1";pin="";first="";$("lock-err").textContent="";lockText();dots();
+}
+function fout(msg){$("lock-err").textContent=msg;const d=$("dots");d.classList.remove("shake");void d.offsetWidth;d.classList.add("shake")}
+async function remember(){
+  try{const v=b64(await crypto.subtle.exportKey("raw",key));lsSet(KEYNAME,v);await idbSet(KEYNAME,v)}catch(e){}
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+const WITER=20000;
+async function wrapKey(code){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const kw=await derive(code,salt,WITER);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},kw,await crypto.subtle.exportKey("raw",key));
+  return {salt:b64(salt),iter:WITER,iv:b64(iv),ct:b64(ct)};
+}
+async function openKey(code){
+  const kw=await derive(code,unb64(meta.wrap.salt),meta.wrap.iter);
+  const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(meta.wrap.iv)},kw,unb64(meta.wrap.ct));
+  const k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},true,["encrypt","decrypt"]);
+  await unseal(meta.check,k);
+  return k;
+}
+function tryUnlock(){
+  clearTimeout(tryTimer);
+  if(!meta||key||pin.length<4)return;
+  if(meta.len&&pin.length<meta.len)return;
+  const code=pin,my=++tryN;
+  tryTimer=setTimeout(async()=>{
+    let k=null;
+    try{k=await openKey(code)}catch(x){k=null}
+    if(my!==tryN||key)return;
+    if(!k){
+      if(meta.len?code.length>=meta.len:code.length>=12){fout("Deze code klopt niet.");pin="";dots()}
+      else $("lock-err").textContent="Klopt nog niet.";
+      return;
+    }
+    key=k;pin="";dots();$("lock-err").textContent="";remember();unlocked();
+  },meta.len&&pin.length===meta.len?0:120);
+}
+async function nieuweCode(){
+  if(stage==="new1"){
+    if(pin.length<4)return fout("Kies minstens 4 cijfers.");
+    first=pin;pin="";stage="new2";$("lock-err").textContent="";lockText();dots();return;
+  }
+  if(pin!==first){stage="new1";pin="";first="";lockText();dots();return fout("De twee codes zijn niet hetzelfde. Begin opnieuw.")}
+  $("lock-err").textContent="Even bezig…";
+  try{
+    key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+    const m={wrap:await wrapKey(pin),len:pin.length,check:await seal({ok:"tradelog"})};
+    await mutate(d=>{d.meta=m});meta=m;
+  }catch(x){key=null;return fout("Dat lukte niet. Controleer je verbinding en probeer het opnieuw.")}
+  remember();pin="";first="";$("lock-err").textContent="";unlocked();
+}
+function press(k){
+  if($("lock").hidden)return;
+  if(k==="del"){pin=pin.slice(0,-1);$("lock-err").textContent=""}
+  else if(k==="ok"){if(stage!=="unlock")nieuweCode();return}
+  else if(/^[0-9]$/.test(k)&&pin.length<12){pin+=k;if(stage==="unlock"&&!(meta&&meta.len))$("lock-err").textContent=""}
+  dots();
+  if(stage==="unlock")tryUnlock();
+}
+$("pad").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)press(b.dataset.k)});
+document.addEventListener("keydown",e=>{
+  if($("lock").hidden)return;
+  if(/^[0-9]$/.test(e.key))press(e.key);
+  else if(e.key==="Backspace")press("del");
+  else if(e.key==="Enter")press("ok");
+});
+function showSetup(msg){
+  document.body.classList.add("locked");$("setup").hidden=false;$("lock").hidden=true;$("view").hidden=true;state("");
+  $("setup-err").textContent=msg||"";
+}
+$("f-setup").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const raw=$("in-token").value.trim();if(!raw)return;
+  const t=(/^([A-Za-z0-9_]+)/.exec(raw)||[])[1];if(!t){$("setup-err").textContent="Dit lijkt geen sleutel. Controleer hem en probeer het opnieuw.";return}
+  $("setup-err").textContent="Even controleren…";token=t;
+  try{await fetchDoc()}catch(x){token=null;$("setup-err").textContent=x.auth?"Deze sleutel werkt niet. Controleer hem en probeer het opnieuw.":"Geen verbinding met GitHub. Probeer het opnieuw.";return}
+  await bewaarKoppel(raw);lsSet(TOKNAME,t);await idbSet(TOKNAME,t);$("in-token").value="";$("setup").hidden=true;start();
+});
+$("b-plak").addEventListener("click",()=>{showSetup();$("in-token").focus()});
+function showQr(){
+  const w=$("qr-wrap");w.hidden=!w.hidden;if(w.hidden||$("qr").firstChild)return;
+  koppelcode().then(c=>{
+    const url=location.origin+location.pathname+"#koppel="+c;
+    const make=()=>new QRCode($("qr"),{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.L});
+    if(window.QRCode)return make();
+    const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";sc.onload=make;sc.onerror=()=>{$("qr").textContent="De QR-code kon niet geladen worden."};document.head.appendChild(sc);
+  });
+}
+async function start(){
+  if(location.hash.startsWith("#koppel=")){
+    const t=await bewaarKoppel(decodeURIComponent(location.hash.slice(8)));
+    if(t){lsSet(TOKNAME,t);await idbSet(TOKNAME,t)}
+    history.replaceState(null,"",location.pathname+location.search);
+  }
+  token=lsGet(TOKNAME)||await idbGet(TOKNAME);
+  if(!window.crypto||!crypto.subtle){state("Deze browser kan niet versleutelen. Open de pagina in een andere browser.",true);return}
+  if(!token)return showSetup();
+  const stored=lsGet(KEYNAME)||await idbGet(KEYNAME);
+  if(!stored)showLock(true);
+  try{const r=await fetchDoc();doc=r.doc;sha=r.sha;meta=doc.meta||null}
+  catch(e){
+    if(e.auth){lsDel(TOKNAME);idbDel(TOKNAME);token=null;return showSetup("Deze sleutel werkt niet meer. Plak een nieuwe.")}
+    state("Je tradelog kon niet geladen worden. Controleer je internet.",true);return;
+  }
+  if(meta&&stored){
+    try{key=await crypto.subtle.importKey("raw",unb64(stored),{name:"AES-GCM"},true,["encrypt","decrypt"]);await unseal(meta.check);return unlocked()}
+    catch(e){key=null;lsDel(KEYNAME);idbDel(KEYNAME)}
+  }
+  if($("lock").hidden)return showLock();
+  if(!meta){stage="new1";pin="";first="";lockText();dots()}
+  else tryUnlock();
+}
+try{navigator.serviceWorker&&navigator.serviceWorker.register("sw.js")}catch(e){}
+start();
+setInterval(()=>{if(ready&&!busy()&&cur==="dashboard")show(true)},60000);
+}
+</script>
+</body>
+</html>
