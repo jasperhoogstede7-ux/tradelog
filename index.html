@@ -199,6 +199,17 @@ dialog p{margin:0 0 18px;color:var(--tx2)}
 .lgd i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .lgd .mut{flex-basis:100%}
 select.inp{padding:0 12px;cursor:pointer}
+.cpw{position:relative}
+.cpw input{padding-right:40px!important}
+.tt .cpw input{padding-right:34px!important;min-width:110px}
+.cp{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:none;border-radius:9px;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center;padding:0}
+.tt .cp{width:30px;height:30px;right:3px}
+.cp:hover,.cpv:hover{color:#fff}
+.cp:hover{background:#2F3946}
+.cpv{display:inline-flex;align-items:center;gap:5px;border:none;background:none;padding:2px 0;font:inherit;font-weight:inherit;color:inherit;text-align:left}
+.cpv svg{color:var(--mut);flex:none}
+.cpv:hover svg{color:var(--b2)}
+.mini b .cpv{font-size:16px;font-weight:700}
 .bnav{display:none}
 .hm{}
 @media (max-width:760px){
@@ -316,6 +327,7 @@ const ICON={
   swap:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   back:'<path d="M15 18l-6-6 6-6"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>',
   candle:'<path d="M7 3v4M7 17v4M17 2v3M17 15v7"/><rect x="4" y="7" width="6" height="10" rx="1"/><rect x="14" y="5" width="6" height="10" rx="1"/>'
 };
 const ic=(k,c="currentColor",s=18,w=2)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[k]+'</svg>';
@@ -830,7 +842,20 @@ function vInvoer(id){
   F=formFrom(t);formErr=[];
   return '<div class="hd"><div><p>'+(t?'Trade '+esc(t.id):'Nieuwe trade')+'</p><h1>'+(t?'Trade bewerken':'Nieuwe trade')+'</h1></div></div><div id="inv"></div>';
 }
-function inp(id,label,val,ph,attrs){return '<div><label for="'+id+'">'+label+'</label><input id="'+id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(val)+'" placeholder="'+esc(ph||"")+'"'+(attrs||"")+'></div>'}
+function inp(id,label,val,ph,attrs,cp){const i='<input id="'+id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(val)+'" placeholder="'+esc(ph||"")+'"'+(attrs||"")+'>';return '<div><label for="'+id+'">'+label+'</label>'+(cp?'<div class="cpw">'+i+cpBtn(id,label)+'</div>':i)+'</div>'}
+/* kopieerknopjes: waardes zonder duizendtallen en met een punt, klaar om in OKX te plakken */
+const cpBtn=(id,label)=>'<button type="button" class="cp" data-act="cpy" data-for="'+id+'" aria-label="Kopieer '+esc(label)+'" title="Kopiëren">'+ic("copy","currentColor",16)+'</button>';
+const cpv=(v,d,label)=>v==null||!isFinite(v)?"—":'<button type="button" class="cpv" data-act="cpy" data-v="'+v.toFixed(d)+'" aria-label="Kopieer '+esc(label)+' '+v.toFixed(d)+'" title="Kopiëren">'+nf(v,d,d)+ic("copy","currentColor",13)+'</button>';
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t)}
+  catch(e){const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(x){}a.remove();if(!ok)throw e}
+}
+async function copyValue(b){
+  let v=b.dataset.v;
+  if(b.dataset.for){const el=$(b.dataset.for);const n=el?(num(el.value)??(el.id==="i-slprice"?num(el.placeholder):null)):null;v=n==null?null:String(n)}
+  if(v==null||v===""){toast("Er is nog niets om te kopiëren");return}
+  try{await copyText(v);toast("Gekopieerd: "+v)}catch(e){toast("Kopiëren lukte niet")}
+}
 function initInvoer(){
   if(!F)return;
   const o=(grp,v,cur,rol)=>'<button type="button" role="radio" data-act="'+grp+'" data-v="'+v+'" aria-checked="'+(cur===v)+'">'+v+'</button>';
@@ -840,9 +865,9 @@ function initInvoer(){
   +'<section class="card" style="display:flex;flex-direction:column;gap:16px"><h2>Trade setup</h2><div class="fg">'
   +'<div><label for="i-asset">Asset</label><input id="i-asset" type="text" autocapitalize="characters" value="'+esc(F.asset)+'" placeholder="bijv. BTC" data-k="asset"></div>'
   +'<div><span class="lb" id="lb-dir">Direction</span><div class="seg" role="radiogroup" aria-labelledby="lb-dir">'+o("dir","Long",F.direction)+o("dir","Short",F.direction)+'</div></div>'
-  +inp("i-account","Account size $",F.account,"1300",' data-k="account"')+inp("i-risk","Risk in %",F.risk,"1",' data-k="risk"')
-  +inp("i-entry","Entry price",F.entry,"",' data-k="entry"')+inp("i-target","Initial target price",F.target,"",' data-k="target"')
-  +inp("i-sl","Initial stop loss price",F.sl,"",' data-k="sl"')
+  +inp("i-account","Account size $",F.account,"1300",' data-k="account"',1)+inp("i-risk","Risk in %",F.risk,"1",' data-k="risk"')
+  +inp("i-entry","Entry price",F.entry,"",' data-k="entry"',1)+inp("i-target","Initial target price",F.target,"",' data-k="target"',1)
+  +inp("i-sl","Initial stop loss price",F.sl,"",' data-k="sl"',1)
   +'<div><span class="lb" id="lb-st">Status</span><div class="seg" role="radiogroup" aria-labelledby="lb-st" id="seg-st">'+o("st","Open",F.status)+o("st","Closed",F.status)+'</div></div>'
   +'</div><div><span class="lb" id="lb-type">Type of trade</span><div class="opts" role="radiogroup" aria-labelledby="lb-type">'+TYPES.map(x=>'<button type="button" class="opt" role="radio" data-act="type" data-v="'+x+'" aria-checked="'+(F.type===x)+'">'+x+'</button>').join("")+'</div></div>'
   +'<div id="dt-wrap">'+(F.editDate?'<label for="i-date">Entry date</label><input id="i-date" type="datetime-local" step="60" value="'+esc(dt)+'" style="max-width:260px">':'<p class="sub" style="margin:0">Entry date wordt automatisch het moment van opslaan. <button type="button" class="linkb" data-act="dtedit" style="padding:4px">Zelf invullen</button></p>')+'</div>'
@@ -850,7 +875,7 @@ function initInvoer(){
   +'<section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="ch" style="margin:0"><h2>Take profits</h2><button type="button" class="btn s sm" data-act="tpadd" id="b-tpadd">+ Add take profit</button></div>'
   +'<div class="scroll"><table class="t tt"><thead><tr><th scope="col" style="width:11%">Hit</th><th scope="col" style="width:15%">TP %</th><th scope="col" style="width:15%">QTY</th><th scope="col" style="width:21%">Price</th><th scope="col" style="width:12%">R/R</th><th scope="col" style="width:15%">PnL</th><th scope="col" style="width:11%"></th></tr></thead><tbody id="tp-body"></tbody></table></div></section>'
   +'<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Stop loss</h2><div class="scroll"><table class="t tt"><thead><tr><th scope="col" style="width:11%">Hit</th><th scope="col" style="width:15%">SL %</th><th scope="col" style="width:15%">QTY</th><th scope="col" style="width:21%">Price</th><th scope="col" style="width:12%">R/R</th><th scope="col" style="width:15%">PnL</th><th scope="col" style="width:11%"></th></tr></thead><tbody><tr>'
-  +'<td><div class="hitc"><input type="checkbox" id="i-slhit" aria-label="SL geraakt"'+(F.slHit?" checked":"")+'><span id="sl-time"></span></div></td><td id="sl-pct" class="mut"></td><td id="sl-qty" class="mut"></td><td><input type="text" inputmode="decimal" id="i-slprice" aria-label="SL prijs (laat leeg voor de initial stop loss)" value="'+esc(F.slPrice)+'" placeholder="'+esc(F.sl)+'"></td><td id="sl-rr"></td><td id="sl-pnl"></td><td></td></tr></tbody></table></div>'
+  +'<td><div class="hitc"><input type="checkbox" id="i-slhit" aria-label="SL geraakt"'+(F.slHit?" checked":"")+'><span id="sl-time"></span></div></td><td id="sl-pct" class="mut"></td><td id="sl-qty" class="mut"></td><td><div class="cpw"><input type="text" inputmode="decimal" id="i-slprice" aria-label="SL prijs (laat leeg voor de initial stop loss)" value="'+esc(F.slPrice)+'" placeholder="'+esc(F.sl)+'">'+cpBtn("i-slprice","SL prijs")+'</div></td><td id="sl-rr"></td><td id="sl-pnl"></td><td></td></tr></tbody></table></div>'
   +'<p class="note">SL % rekent vanzelf mee: wat er na geraakte TP\'s nog openstaat. SL geraakt of alle TP\'s geraakt → status wordt Closed. Verplaats je je stop (bijv. naar break-even), vul dan de nieuwe SL-prijs in.</p></section>'
   +'<section class="card" style="display:flex;flex-direction:column;gap:12px"><div><h2>Fout-labels <span class="mut" style="font-weight:500">(optioneel)</span></h2><p class="sub">Wat ging er mis? Kies er zoveel als je wilt, ook achteraf.</p></div><div class="opts" id="i-labs">'+labs.map(l=>'<button type="button" class="opt lab" data-act="lab" data-v="'+esc(l)+'" aria-pressed="'+F.labels.includes(l)+'">'+esc(l)+'</button>').join("")+'<button type="button" class="opt add" data-act="labadd" id="b-labadd">+ Eigen label</button><span class="newlab" id="i-newlab-w" hidden><input type="text" class="inp" id="i-newlab" placeholder="Nieuw label" aria-label="Nieuw label" maxlength="40"><button type="button" class="btn sm" data-act="labok">Toevoegen</button></span></div></section>'
   +'<div id="f-err"></div>'
@@ -860,7 +885,7 @@ function initInvoer(){
 }
 function renderTPs(){
   const one=F.tps.length<=1;
-  $("tp-body").innerHTML=F.tps.map((x,i)=>'<tr><td><div class="hitc"><input type="checkbox" data-tp="'+i+'" data-k="hit" aria-label="TP'+(i+1)+' geraakt"'+(x.hit?" checked":"")+'><span id="tp-t'+i+'">'+(x.hit?fhm(x.hitTime):"")+'</span></div></td><td><input type="text" inputmode="decimal" data-tp="'+i+'" data-k="pct" aria-label="TP'+(i+1)+' procent" value="'+esc(x.pct)+'" placeholder="%"></td><td id="tp-q'+i+'" class="mut"></td><td><input type="text" inputmode="decimal" data-tp="'+i+'" data-k="price" aria-label="TP'+(i+1)+' prijs" value="'+esc(x.price)+'"></td><td id="tp-r'+i+'"></td><td id="tp-p'+i+'"></td><td><button type="button" class="x" data-act="tpdel" data-i="'+i+'" aria-label="TP'+(i+1)+' verwijderen"'+(one?" disabled":"")+'>✕</button></td></tr>').join("");
+  $("tp-body").innerHTML=F.tps.map((x,i)=>'<tr><td><div class="hitc"><input type="checkbox" data-tp="'+i+'" data-k="hit" aria-label="TP'+(i+1)+' geraakt"'+(x.hit?" checked":"")+'><span id="tp-t'+i+'">'+(x.hit?fhm(x.hitTime):"")+'</span></div></td><td><input type="text" inputmode="decimal" data-tp="'+i+'" data-k="pct" aria-label="TP'+(i+1)+' procent" value="'+esc(x.pct)+'" placeholder="%"></td><td id="tp-q'+i+'" class="mut"></td><td><div class="cpw"><input type="text" inputmode="decimal" id="i-tpp'+i+'" data-tp="'+i+'" data-k="price" aria-label="TP'+(i+1)+' prijs" value="'+esc(x.price)+'">'+cpBtn("i-tpp"+i,"TP"+(i+1)+" prijs")+'</div></td><td id="tp-r'+i+'"></td><td id="tp-p'+i+'"></td><td><button type="button" class="x" data-act="tpdel" data-i="'+i+'" aria-label="TP'+(i+1)+' verwijderen"'+(one?" disabled":"")+'>✕</button></td></tr>').join("");
   const b=$("b-tpadd");if(b)b.disabled=F.tps.length>=10;
 }
 function autoStatus(){const c=calc(tradeFromForm());F.status=c.autoClosed?"Closed":"Open"}
@@ -869,9 +894,9 @@ function recalc(){
   const t=tradeFromForm(),c=calc(t);
   c.tps.forEach((x,i)=>{
     const q=$("tp-q"+i);if(!q)return;
-    q.textContent=x.qty!=null?nf(x.qty,1,1):"—";$("tp-r"+i).textContent=rr(x.rr);$("tp-p"+i).innerHTML=x.pnl!=null?amt(x.pnl,x.hit):'<span class="mut">—</span>';
+    q.innerHTML=cpv(x.qty,1,"TP"+(i+1)+" QTY");$("tp-r"+i).textContent=rr(x.rr);$("tp-p"+i).innerHTML=x.pnl!=null?amt(x.pnl,x.hit):'<span class="mut">—</span>';
   });
-  $("sl-pct").textContent=pct(c.slPct,1);$("sl-qty").textContent=c.slQty!=null?nf(c.slQty,1,1):"—";
+  $("sl-pct").textContent=pct(c.slPct,1);$("sl-qty").innerHTML=cpv(c.slQty,1,"SL QTY");
   $("sl-rr").textContent=rr(c.slRR);$("sl-pnl").innerHTML=c.slPnl!=null?amt(c.slPnl,F.slHit):'<span class="mut">—</span>';
   $("sl-time").textContent=F.slHit?fhm(F.slHitTime):"";
   $("i-slprice").placeholder=F.sl;
@@ -880,7 +905,7 @@ function recalc(){
   const share=p!=null&&cost&&p>0?cost/(cost+p):null;
   const C=2*Math.PI*40;
   $("risk-box").innerHTML='<div class="donut" style="width:140px;height:140px;margin:4px auto"><svg width="140" height="140" viewBox="0 0 96 96" role="img" aria-label="Risico '+money(cost)+' tegenover mogelijke winst '+money(p)+'"><circle cx="48" cy="48" r="40" fill="none" stroke="'+(share!=null?"#22C55E":"#2E3843")+'" stroke-width="10"/>'+(share!=null?'<circle cx="48" cy="48" r="40" fill="none" stroke="#F87171" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(share*C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 48 48)"/>':'')+'</svg><span><b style="font-size:22px">'+(c.prr!=null?nf(c.prr,2,2):"—")+'</b><small>R/R</small></span></div>'
-  +'<div class="g2"><div class="mini"><p>Contracts</p><b>'+(c.contracts!=null?nf(c.contracts,2,2):"—")+'</b></div><div class="mini"><p>R/R ratio</p><b>'+(c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</b></div><div class="mini r"><p>Stop loss cost</p><b>'+money(cost)+'</b></div><div class="mini g"><p>Potential profit</p><b>'+money(p)+'</b></div></div>'
+  +'<div class="g2"><div class="mini"><p>Contracts</p><b>'+cpv(c.contracts,2,"Contracts")+'</b></div><div class="mini"><p>R/R ratio</p><b>'+(c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</b></div><div class="mini r"><p>Stop loss cost</p><b>'+(cost!=null?'$'+cpv(cost,2,"Stop loss cost"):money(cost))+'</b></div><div class="mini g"><p>Potential profit</p><b>'+(p!=null?(p<0?'−$'+cpv(-p,2,"Potential profit"):'$'+cpv(p,2,"Potential profit")):money(p))+'</b></div></div>'
   +(F.slHit||F.tps.some(x=>x.hit)?'<div class="mini" style="text-align:center"><p>PnL tot nu toe</p><b class="'+cls(c.pnl)+'">'+money(c.pnl,true)+'</b></div>':'');
   const sum=t.tps.reduce((a,x)=>a+(x.pct||0),0);
   const warn=[];
@@ -1118,6 +1143,7 @@ document.addEventListener("click",async e=>{
   else if(a==="backup")backup();
   else if(a==="impgo")doImport();
   else if(a==="tf")chSetTf(v);
+  else if(a==="cpy")copyValue(b);
   else if(a==="chretry"){if(CH.chart)chLoad();else initChart()}
 });
 function keepNote(){const n=$("d-note");if(n&&arg)noteDraft={id:arg,v:n.value}}
