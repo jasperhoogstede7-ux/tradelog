@@ -888,6 +888,18 @@ function renderTPs(){
   $("tp-body").innerHTML=F.tps.map((x,i)=>'<tr><td><div class="hitc"><input type="checkbox" data-tp="'+i+'" data-k="hit" aria-label="TP'+(i+1)+' geraakt"'+(x.hit?" checked":"")+'><span id="tp-t'+i+'">'+(x.hit?fhm(x.hitTime):"")+'</span></div></td><td><input type="text" inputmode="decimal" data-tp="'+i+'" data-k="pct" aria-label="TP'+(i+1)+' procent" value="'+esc(x.pct)+'" placeholder="%"></td><td id="tp-q'+i+'" class="mut"></td><td><div class="cpw"><input type="text" inputmode="decimal" id="i-tpp'+i+'" data-tp="'+i+'" data-k="price" aria-label="TP'+(i+1)+' prijs" value="'+esc(x.price)+'">'+cpBtn("i-tpp"+i,"TP"+(i+1)+" prijs")+'</div></td><td id="tp-r'+i+'"></td><td id="tp-p'+i+'"></td><td><button type="button" class="x" data-act="tpdel" data-i="'+i+'" aria-label="TP'+(i+1)+' verwijderen"'+(one?" disabled":"")+'>✕</button></td></tr>').join("");
   const b=$("b-tpadd");if(b)b.disabled=F.tps.length>=10;
 }
+/* Initial target = altijd de prijs van TP1. Met maar één TP krijgt die vanzelf 100%; komt er een TP bij, dan gaat die 100% weg. */
+function tp1Auto(){
+  const t=F.tps[0];if(!t)return false;const was=t.pct;
+  if(F.tps.length===1){if(t.price.trim()&&t.pct==='')t.pct='100';else if(!t.price.trim()&&t.pct==='100')t.pct=''}
+  return t.pct!==was;
+}
+function targetToTP1(){
+  F.tps[0].price=F.target;
+  const pr=document.querySelector('#tp-body input[data-tp="0"][data-k="price"]');if(pr)pr.value=F.target;
+  if(tp1Auto()){const pc=document.querySelector('#tp-body input[data-tp="0"][data-k="pct"]');if(pc)pc.value=F.tps[0].pct}
+  autoStatus();
+}
 function autoStatus(){const c=calc(tradeFromForm());F.status=c.autoClosed?"Closed":"Open"}
 function recalc(){
   if(!$("risk-box"))return;
@@ -1116,8 +1128,8 @@ document.addEventListener("click",async e=>{
   if(a==="dir"){F.direction=v;b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",String(x===b)));recalc()}
   else if(a==="st"){F.status=v;recalc()}
   else if(a==="type"){F.type=F.type===v?null:v;b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",String(x.dataset.v===F.type)))}
-  else if(a==="tpadd"){if(F.tps.length<10){F.tps.push(blankTP());renderTPs();recalc();const l=document.querySelectorAll('#tp-body input[data-k="pct"]');l[l.length-1].focus()}}
-  else if(a==="tpdel"){if(F.tps.length>1){F.tps.splice(+b.dataset.i,1);autoStatus();renderTPs();recalc()}}
+  else if(a==="tpadd"){if(F.tps.length<10){if(F.tps.length===1&&F.tps[0].pct==="100")F.tps[0].pct="";F.tps.push(blankTP());renderTPs();recalc();const l=document.querySelectorAll('#tp-body input[data-k="pct"]');l[l.length-1].focus()}}
+  else if(a==="tpdel"){if(F.tps.length>1){F.tps.splice(+b.dataset.i,1);F.target=F.tps[0].price;$("i-target").value=F.target;if(F.tps.length===1&&F.tps[0].price.trim())F.tps[0].pct="100";tp1Auto();autoStatus();renderTPs();recalc()}}
   else if(a==="lab"){const i=F.labels.indexOf(v);if(i<0)F.labels.push(v);else F.labels.splice(i,1);b.setAttribute("aria-pressed",String(i<0))}
   else if(a==="labadd"){$("b-labadd").hidden=true;$("i-newlab-w").hidden=false;$("i-newlab").focus()}
   else if(a==="labok")addFormLabel();
@@ -1168,11 +1180,11 @@ document.addEventListener("input",e=>{
   if(el.dataset.tp!=null){
     const i=+el.dataset.tp,k=el.dataset.k;
     if(k==="hit"){F.tps[i].hit=el.checked;F.tps[i].hitTime=el.checked?isoNow():null;$("tp-t"+i).textContent=el.checked?fhm(F.tps[i].hitTime):"";autoStatus()}
-    else{F.tps[i][k]=el.value;if(k==="pct")autoStatus()}
+    else{F.tps[i][k]=el.value;if(k==="pct")autoStatus();if(k==="price"&&i===0){F.target=el.value;$("i-target").value=el.value;if(tp1Auto())$('#tp-body input[data-tp="0"][data-k="pct"]').value=F.tps[0].pct}}
   }
   else if(el.id==="i-slhit"){F.slHit=el.checked;F.slHitTime=el.checked?isoNow():null;autoStatus()}
   else if(el.id==="i-slprice")F.slPrice=el.value;
-  else if(el.dataset.k)F[el.dataset.k]=el.value;
+  else if(el.dataset.k){F[el.dataset.k]=el.value;if(el.dataset.k==="target")targetToTP1()}
   else return;
   recalc();
 });
