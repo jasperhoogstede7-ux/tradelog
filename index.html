@@ -856,13 +856,72 @@ async function copyValue(b){
   if(v==null||v===""){toast("Er is nog niets om te kopiëren");return}
   try{await copyText(v);toast("Gekopieerd: "+v)}catch(e){toast("Kopiëren lukte niet")}
 }
+/* Plakken uit TradingView: Ctrl+C op een Long/Short position-tekening zet de hele tekening als JSON op het klembord.
+   Stop en target staan daar in ticks. De tickgrootte staat er niet bij; die volgt uit de bedragen in de tekening
+   (accountSize, amountStop, amountTarget, qty). Is dat niet zeker, dan blijven stop en target leeg. */
+function tvParse(html){
+  if(!html||!html.includes("data-tradingview-clip"))return null;
+  let src;
+  try{
+    const el=new DOMParser().parseFromString(html,"text/html").querySelector("[data-tradingview-clip]");
+    src=(JSON.parse(el.getAttribute("data-tradingview-clip")).sources||[]).map(x=>x&&x.source).find(x=>x&&/^LineToolRiskReward(Long|Short)$/.test(x.type));
+  }catch(e){return {err:true}}
+  if(!src)return {err:true};
+  const st=src.state||{},long=src.type.endsWith("Long"),sym=String(st.symbol||""),entry=Number(src.points&&src.points[0]&&src.points[0].price);
+  if(!(entry>0))return {err:true};
+  const r={asset:tvAsset(sym),direction:long?"Long":"Short",entry:String(+entry.toPrecision(12)),sl:"",target:""};
+  const tick=tvTick(st,sym);
+  if(tick&&st.stopLevel>0&&st.profitLevel>0){
+    const f=n=>String(+(Math.round(n)*tick).toFixed(10)),e=Math.round(entry/tick),d=long?1:-1;
+    r.entry=f(e);
+    if(e-d*st.stopLevel>0)r.sl=f(e-d*st.stopLevel);
+    if(e+d*st.profitLevel>0)r.target=f(e+d*st.profitLevel);
+  }
+  return r;
+}
+function tvTick(st,sym){
+  if(sym==="OKX:BTCUSD.UMJ2031")return 0.1;
+  /* futures buiten OKX rekenen met een puntwaarde, die staat niet in de tekening */
+  if(!sym.startsWith("OKX:")&&/(\d!|[FGHJKMNQUVXZ]\d{4})$/.test(sym))return null;
+  if((st.lotSize??1)!==1||(st.entryPointCurrencyRate??1)!==1||(st.closePointCurrencyRate??1)!==1)return null;
+  const a=(st.accountSize-st.amountStop)/st.qty/st.stopLevel,b=(st.amountTarget-st.accountSize)/st.qty/st.profitLevel;
+  if(!(a>0&&b>0&&isFinite(a)&&isFinite(b)))return null;
+  const p=10**Math.floor(Math.log10(a));
+  const t=[1,2,2.5,5,10].map(m=>m*p).find(x=>Math.abs(a/x-1)<.02&&Math.abs(b/x-1)<.02);
+  return t?+t.toPrecision(3):null;
+}
+function tvAsset(sym){
+  const s=sym.split(":").pop().split(".")[0].replace(/\d!$/,"").toUpperCase();
+  if(/^(EUR|USD|GBP|JPY|CHF|AUD|NZD|CAD){2}$/.test(s))return s;
+  return s.replace(/^(.{2,}?)(USDT|USDC|USD|EUR)$/,"$1");
+}
+function tvFill(r){
+  if(!r||r.err){toast("Dit is geen Long of Short position uit TradingView");return}
+  if(F.id){toast("Plakken uit TradingView kan alleen bij een nieuwe trade");return}
+  if($("i-date"))F.entryDate=$("i-date").value||null;
+  if(r.asset)F.asset=r.asset;
+  F.direction=r.direction;F.entry=r.entry;F.sl=r.sl;F.slPrice="";F.target=r.target;lastTP().price=r.target;
+  tpAuto();autoStatus();formErr=[];initInvoer();
+  toast(r.sl&&r.target?r.direction+" geplakt. Controleer de cijfers.":"Entry geplakt. Vul stop loss en target zelf in.");
+}
+async function tvPaste(){
+  let html="";
+  try{for(const it of await navigator.clipboard.read())if(it.types.includes("text/html"))html=await (await it.getType("text/html")).text()}
+  catch(e){toast("De app mag je klembord niet lezen. Druk op Ctrl+V.");return}
+  if(F&&$("inv"))tvFill(tvParse(html));
+}
+document.addEventListener("paste",e=>{
+  if(!F||!$("inv")||!e.clipboardData)return;
+  const r=tvParse(e.clipboardData.getData("text/html"));
+  if(r){e.preventDefault();tvFill(r)}
+});
 function initInvoer(){
   if(!F)return;
   const o=(grp,v,cur,rol)=>'<button type="button" role="radio" data-act="'+grp+'" data-v="'+v+'" aria-checked="'+(cur===v)+'">'+v+'</button>';
   const labs=allLabels();for(const l of F.labels)if(!labs.includes(l))labs.push(l);
   const dt=F.entryDate?F.entryDate.slice(0,16):"";
   $("inv").innerHTML='<div class="row" style="align-items:flex-start"><form class="f grow" id="f-inv" style="display:flex;flex-direction:column;gap:18px" novalidate autocomplete="off">'
-  +'<section class="card" style="display:flex;flex-direction:column;gap:16px"><h2>Trade setup</h2><div class="fg">'
+  +'<section class="card" style="display:flex;flex-direction:column;gap:16px"><div class="ch" style="margin:0"><h2>Trade setup</h2>'+(F.id?'':'<button type="button" class="btn s sm" data-act="tvpaste" title="Kopieer in TradingView je Long of Short position met Ctrl+C">Plakken uit TradingView</button>')+'</div><div class="fg">'
   +'<div><label for="i-asset">Asset</label><input id="i-asset" type="text" autocapitalize="characters" value="'+esc(F.asset)+'" placeholder="bijv. BTC" data-k="asset"></div>'
   +'<div><span class="lb" id="lb-dir">Direction</span><div class="seg" role="radiogroup" aria-labelledby="lb-dir">'+o("dir","Long",F.direction)+o("dir","Short",F.direction)+'</div></div>'
   +inp("i-account","Account size $",F.account,"1300",' data-k="account"',1)+inp("i-risk","Risk in %",F.risk,"1",' data-k="risk"')
@@ -1158,6 +1217,7 @@ document.addEventListener("click",async e=>{
   else if(a==="impgo")doImport();
   else if(a==="tf")chSetTf(v);
   else if(a==="cpy")copyValue(b);
+  else if(a==="tvpaste")tvPaste();
   else if(a==="chretry"){if(CH.chart)chLoad();else initChart()}
 });
 function keepNote(){const n=$("d-note");if(n&&arg)noteDraft={id:arg,v:n.value}}
