@@ -1136,7 +1136,7 @@ document.addEventListener("click",async e=>{
   else if(a==="labadd"){$("b-labadd").hidden=true;$("i-newlab-w").hidden=false;$("i-newlab").focus()}
   else if(a==="labok")addFormLabel();
   else if(a==="dtedit"){F.editDate=true;$("dt-wrap").innerHTML='<label for="i-date">Entry date</label><input id="i-date" type="datetime-local" step="60" value="'+isoNow().slice(0,16)+'" style="max-width:260px">';$("i-date").focus()}
-  else if(a==="cancel"){F=null;if(arg)go("trade/"+arg);else history.length>1?history.back():go("dashboard")}
+  else if(a==="cancel"){F=null;go("invoer");window.scrollTo(0,0)}
   else if(a==="tlst"){TL.st=v;show(true)}
   else if(a==="pf"){P[b.dataset.k]=v;show(true)}
   else if(a==="cal"){P.cal=new Date(P.cal.getFullYear(),P.cal.getMonth()+ +b.dataset.d,1);show(true)}
