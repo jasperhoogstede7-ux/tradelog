@@ -386,34 +386,21 @@ function tradeId(){
 /* OKX staat maximaal 10x hefboom toe. Trades met cap (alle nieuwe sinds 26-12-2026) rekenen met hooguit dat maximum; oudere trades blijven zoals ze waren. */
 const MAX_LEV=10;
 const maxC=(c,acc)=>{const m=Math.floor(acc*MAX_LEV*100+1e-6)/100;return c!=null&&isFinite(c)&&acc>0&&c>m+0.005?m:null};
-/* OKX handelt alleen hele contracten: 0,0001 BTC of 0,001 ETH per stuk. Hele positie en elke TP naar beneden afgerond, de laatste TP krijgt de rest.
-   Alleen winst en verlies van trades met cap rekenen hiermee; de getoonde QTY blijft het onafgeronde bedrag. */
-const ctVal=a=>/BTC|XBT/i.test(a||"")?0.0001:/^ETH([-\/.]?USD.*)?$/i.test(a||"")?0.001:null;
-function okxQty(t,usd){
-  const cv=ctVal(t.asset);if(!t.cap||!cv||usd==null||!(t.entry>0))return null;
-  const one=cv*t.entry,N=Math.floor(usd/one+1e-6);if(N<1)return null;
-  const P=(t.tps||[]).map(x=>x.pct),sum=P.reduce((a,p)=>a+(p||0),0);if(sum>1+1e-9)return null;
-  const n=P.map(p=>p==null?null:Math.floor(N*p+1e-6));
-  if(Math.abs(sum-1)<=1e-9){let l=n.length-1;while(l>=0&&!P[l])l--;n[l]+=N-n.reduce((a,x)=>a+(x||0),0)}
-  const rest=N-n.reduce((a,x,i)=>a+(t.tps[i].hit&&x?x:0),0);
-  return {total:N*one,tps:n.map(x=>x==null?null:x*one),rest:rest*one};
-}
 function calc(t){
   const e=t.entry,s=t.sl;
   let cost=t.account>0&&t.risk>0?t.account*t.risk:null;
   const ok=e>0&&s>0&&s!==e;
   const wanted=cost!=null&&ok?cost/Math.abs(1-s/e):null,mx=maxC(wanted,t.account);
   const capped=!!t.cap&&mx!=null,contracts=capped?mx:wanted;
-  const oq=okxQty(t,contracts);
-  if(oq)cost=oq.total*Math.abs(1-s/e);else if(capped)cost=mx*Math.abs(1-s/e);
+  if(capped)cost=mx*Math.abs(1-s/e);
   const at=(p,q)=>p==null||q==null||!(e>0)?null:(t.direction==="Short"?(e-p)/e*q:(p-e)/e*q);
-  const tps=(t.tps||[]).map((x,i)=>{const qty=contracts!=null&&x.pct!=null?contracts*x.pct:null;return {...x,qty,rr:ok&&x.price!=null?-(x.price-e)/(s-e):null,pnl:at(x.price,oq?oq.tps[i]:qty)}});
+  const tps=(t.tps||[]).map(x=>{const qty=contracts!=null&&x.pct!=null?contracts*x.pct:null;return {...x,qty,rr:ok&&x.price!=null?-(x.price-e)/(s-e):null,pnl:at(x.price,qty)}});
   const anyPct=tps.some(x=>x.pct!=null);
   const hitPct=tps.reduce((a,x)=>a+(x.hit&&x.pct?x.pct:0),0);
   const slPct=anyPct?Math.max(0,1-hitPct):1;
   const slQty=contracts!=null?contracts*slPct:null;
   const slPrice=t.slPrice!=null?t.slPrice:s;
-  const openQty=oq?oq.rest:slQty,slPnl=at(slPrice,openQty);
+  const slPnl=at(slPrice,slQty);
   const slRR=cost&&slPnl!=null?slPnl/cost:null;
   const potential=tps.some(x=>x.pnl!=null)?tps.reduce((a,x)=>a+(x.pnl||0),0):null;
   const prr=potential!=null&&cost?potential/cost:null;
@@ -428,7 +415,7 @@ function calc(t){
   const R=cost?pnl/cost:null;
   const style=duration==null?null:duration<3600e3?"Scalp":duration<86400e3?"Daytrade":"Swing";
   const autoClosed=!!t.slHit||(anyPct&&slPct<=1e-9);
-  return {cost,contracts,wanted,mx,capped,tps,slPct,slQty,openQty,slPrice,slPnl,slRR,potential,prr,pnl,exit,duration,R,style,autoClosed};
+  return {cost,contracts,wanted,mx,capped,tps,slPct,slQty,slPrice,slPnl,slRR,potential,prr,pnl,exit,duration,R,style,autoClosed};
 }
 const memo=new WeakMap();
 const cc=t=>{let c=memo.get(t);if(!c){c=calc(t);memo.set(t,c)}return c};
@@ -808,7 +795,7 @@ function chOpenBox(){
   const p=CH.last;
   const rows=L.map(t=>{
     const c=cc(t),lg=t.direction!=="Short";
-    const live=p!=null&&c.openQty!=null&&t.entry>0?c.pnl+(lg?(p-t.entry):(t.entry-p))/t.entry*c.openQty:null;
+    const live=p!=null&&c.slQty!=null&&t.entry>0?c.pnl+(lg?(p-t.entry):(t.entry-p))/t.entry*c.slQty:null;
     const nt=c.tps.find(x=>!x.hit&&x.price!=null);
     const away=q=>p!=null&&q!=null?'<div class="mut" style="font-size:11px">'+nf(Math.abs(q-p)/p*100,2,2)+'% weg</div>':'';
     return '<tr class="link" data-go="trade/'+esc(t.id)+'"><th scope="row">'+dirChip(t.direction)+'</th><td class="mut" style="white-space:nowrap">'+fdt(t.entryDate)+'</td><td class="num">'+price(t.entry)+'</td><td class="num hm">'+price(c.slPrice)+away(c.slPrice)+'</td><td class="num hm">'+(nt?price(nt.price)+away(nt.price):"—")+'</td><td class="num">'+(live==null?"—":amt(live,true)+(c.cost?'<div class="mut" style="font-size:11px">'+rmult(live/c.cost)+'</div>':''))+'</td></tr>';
