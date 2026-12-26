@@ -210,6 +210,9 @@ select.inp{padding:0 12px;cursor:pointer}
 .cpv svg{color:var(--mut);flex:none}
 .cpv:hover svg{color:var(--b2)}
 .mini b .cpv{font-size:16px;font-weight:700}
+.mini.wide{grid-column:1/-1}
+.cmax{display:inline-block;white-space:nowrap;font-size:13px;color:#FBBF24}
+.mini b .cmax .cpv{font-size:13px}
 .bnav{display:none}
 .hm{}
 @media (max-width:760px){
@@ -845,6 +848,9 @@ function vInvoer(id){
 function inp(id,label,val,ph,attrs,cp){const i='<input id="'+id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(val)+'" placeholder="'+esc(ph||"")+'"'+(attrs||"")+'>';return '<div><label for="'+id+'">'+label+'</label>'+(cp?'<div class="cpw">'+i+cpBtn(id,label)+'</div>':i)+'</div>'}
 /* kopieerknopjes: waardes zonder duizendtallen en met een punt, klaar om in OKX te plakken */
 const cpBtn=(id,label)=>'<button type="button" class="cp" data-act="cpy" data-for="'+id+'" aria-label="Kopieer '+esc(label)+'" title="Kopiëren">'+ic("copy","currentColor",16)+'</button>';
+/* OKX staat maximaal 10x hefboom toe: het maximum komt er tussen haakjes achter als de berekende contracts daarboven zitten */
+const MAX_LEV=10;
+const maxC=(c,acc)=>{const m=Math.floor(acc*MAX_LEV*100+1e-6)/100;return c!=null&&isFinite(c)&&acc>0&&c>m+0.005?m:null};
 const cpv=(v,d,label)=>v==null||!isFinite(v)?"—":'<button type="button" class="cpv" data-act="cpy" data-v="'+v.toFixed(d)+'" aria-label="Kopieer '+esc(label)+' '+v.toFixed(d)+'" title="Kopiëren">'+nf(v,d,d)+ic("copy","currentColor",13)+'</button>';
 async function copyText(t){
   try{await navigator.clipboard.writeText(t)}
@@ -976,9 +982,9 @@ function recalc(){
   document.querySelectorAll("#seg-st button").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.v===F.status)));
   const p=c.potential,cost=c.cost;
   const share=p!=null&&cost&&p>0?cost/(cost+p):null;
-  const C=2*Math.PI*40;
+  const C=2*Math.PI*40,mx=maxC(c.contracts,t.account);
   $("risk-box").innerHTML='<div class="donut" style="width:140px;height:140px;margin:4px auto"><svg width="140" height="140" viewBox="0 0 96 96" role="img" aria-label="Risico '+money(cost)+' tegenover mogelijke winst '+money(p)+'"><circle cx="48" cy="48" r="40" fill="none" stroke="'+(share!=null?"#22C55E":"#2E3843")+'" stroke-width="10"/>'+(share!=null?'<circle cx="48" cy="48" r="40" fill="none" stroke="#F87171" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(share*C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 48 48)"/>':'')+'</svg><span><b style="font-size:22px">'+(c.prr!=null?nf(c.prr,2,2):"—")+'</b><small>R/R</small></span></div>'
-  +'<div class="g2"><div class="mini"><p>Contracts</p><b>'+cpv(c.contracts,2,"Contracts")+'</b></div><div class="mini"><p>R/R ratio</p><b>'+(c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</b></div><div class="mini r"><p>Stop loss cost</p><b>'+money(cost)+'</b></div><div class="mini g"><p>Potential profit</p><b>'+money(p)+'</b></div></div>'
+  +'<div class="g2"><div class="mini'+(mx!=null?' wide':'')+'"><p>Contracts</p><b>'+cpv(c.contracts,2,"Contracts")+(mx!=null?' <span class="cmax">(max '+cpv(mx,2,"Maximale contracts")+')</span>':'')+'</b></div><div class="mini'+(mx!=null?' wide':'')+'"><p>R/R ratio</p><b>'+(c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</b></div><div class="mini r"><p>Stop loss cost</p><b>'+money(cost)+'</b></div><div class="mini g"><p>Potential profit</p><b>'+money(p)+'</b></div></div>'
   +(F.slHit||F.tps.some(x=>x.hit)?'<div class="mini" style="text-align:center"><p>PnL tot nu toe</p><b class="'+cls(c.pnl)+'">'+money(c.pnl,true)+'</b></div>':'');
   const sum=t.tps.reduce((a,x)=>a+(x.pct||0),0);
   const warn=[];
