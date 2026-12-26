@@ -383,11 +383,16 @@ function tradeId(){
 }
 
 /* ---------- berekeningen (zoals de Excel, met de afgesproken verbeteringen) ---------- */
+/* OKX staat maximaal 10x hefboom toe. Trades met cap (alle nieuwe sinds 26-12-2026) rekenen met hooguit dat maximum; oudere trades blijven zoals ze waren. */
+const MAX_LEV=10;
+const maxC=(c,acc)=>{const m=Math.floor(acc*MAX_LEV*100+1e-6)/100;return c!=null&&isFinite(c)&&acc>0&&c>m+0.005?m:null};
 function calc(t){
   const e=t.entry,s=t.sl;
-  const cost=t.account>0&&t.risk>0?t.account*t.risk:null;
+  let cost=t.account>0&&t.risk>0?t.account*t.risk:null;
   const ok=e>0&&s>0&&s!==e;
-  const contracts=cost!=null&&ok?cost/Math.abs(1-s/e):null;
+  const wanted=cost!=null&&ok?cost/Math.abs(1-s/e):null,mx=maxC(wanted,t.account);
+  const capped=!!t.cap&&mx!=null,contracts=capped?mx:wanted;
+  if(capped)cost=mx*Math.abs(1-s/e);
   const at=(p,q)=>p==null||q==null||!(e>0)?null:(t.direction==="Short"?(e-p)/e*q:(p-e)/e*q);
   const tps=(t.tps||[]).map(x=>{const qty=contracts!=null&&x.pct!=null?contracts*x.pct:null;return {...x,qty,rr:ok&&x.price!=null?-(x.price-e)/(s-e):null,pnl:at(x.price,qty)}});
   const anyPct=tps.some(x=>x.pct!=null);
@@ -410,7 +415,7 @@ function calc(t){
   const R=cost?pnl/cost:null;
   const style=duration==null?null:duration<3600e3?"Scalp":duration<86400e3?"Daytrade":"Swing";
   const autoClosed=!!t.slHit||(anyPct&&slPct<=1e-9);
-  return {cost,contracts,tps,slPct,slQty,slPrice,slPnl,slRR,potential,prr,pnl,exit,duration,R,style,autoClosed};
+  return {cost,contracts,wanted,mx,capped,tps,slPct,slQty,slPrice,slPnl,slRR,potential,prr,pnl,exit,duration,R,style,autoClosed};
 }
 const memo=new WeakMap();
 const cc=t=>{let c=memo.get(t);if(!c){c=calc(t);memo.set(t,c)}return c};
@@ -541,7 +546,7 @@ function vDetail(id){
   const scores=[1,1.5,2,2.5,3,3.5,4,4.5,5];
   return '<div class="hd"><div><p><a href="#trades" style="color:#97A3B1">← Alle trades</a> · ID '+esc(t.id)+'</p><h1>'+esc(t.asset)+' '+dirChip(t.direction)+(t.type?'<span class="chip b">'+esc(t.type)+'</span>':'')+stChip(t.status)+(c.style?'<span class="chip n">'+c.style+'</span>':'')+'</h1></div><div class="btns">'+(isBTC(t)?'<a class="btn s" href="#chart/'+esc(t.id)+'">'+ic("candle")+'Grafiek</a>':'')+'<a class="btn s" href="#invoer/'+esc(t.id)+'">'+ic("pen")+'Bewerken</a><button type="button" class="btn d" data-act="del">'+ic("trash")+'Verwijderen</button></div></div>'
   +'<div class="tiles">'+tile(sgn(c.pnl)<0?"down":"up",sgn(c.pnl)<0?"r":"g","PnL"+(c.R!=null&&isClosed(t)?" · "+rmult(c.R):""),money(c.pnl,true),cls(c.pnl))+tile("swap","b","Entry → Exit",price(t.entry)+' → '+(c.exit!=null?price(c.exit):"—"))+tile("clock","n","Trade duration",isClosed(t)?dur(c.duration):"Loopt nog")+'</div>'
-  +'<section class="card"><div class="ch"><h2>Trade information</h2></div><div class="kv">'+kv("Entry date",fdt(t.entryDate))+kv("Close date",isClosed(t)?fdt(t.closeDate):"—")+kv("Account size","$"+nf(t.account||0,2,2))+kv("Risk",pct(t.risk,2)+" · "+money(c.cost))+kv("Size (contracts)",c.contracts!=null?"$"+nf(c.contracts,2,2):"—")+kv("Initial target",price(t.target))+kv("Initial stop loss",price(t.sl))+kv("Potential profit",money(c.potential))+kv("Potential R/R",c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</div></section>'
+  +'<section class="card"><div class="ch"><h2>Trade information</h2></div><div class="kv">'+kv("Entry date",fdt(t.entryDate))+kv("Close date",isClosed(t)?fdt(t.closeDate):"—")+kv("Account size","$"+nf(t.account||0,2,2))+kv("Risk",pct(t.risk,2)+" · "+money(c.cost)+(c.capped?" (max 10x)":""))+kv("Size (contracts)",c.contracts!=null?"$"+nf(c.contracts,2,2):"—")+kv("Initial target",price(t.target))+kv("Initial stop loss",price(t.sl))+kv("Potential profit",money(c.potential))+kv("Potential R/R",c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</div></section>'
   +'<div class="row"><section class="card half"><div class="ch"><h2>Take profit &amp; stop loss</h2></div><div class="scroll"><table class="t">'+th+'<tbody>'+tpRows+slRow+'</tbody></table></div></section></div>'
   +'<div class="row"><section class="card half" style="display:flex;flex-direction:column;gap:12px"><h2>Notes</h2><textarea class="inp" id="d-note" aria-label="Notitie" placeholder="Wat ging goed, wat kan beter?">'+esc(note)+'</textarea><div class="btns"><button type="button" class="btn sm" data-act="note" id="b-note"'+(note===(t.notes||"")?" disabled":"")+'>Notitie opslaan</button></div>'
   +'<div><h3 style="margin-top:6px">Fout-labels</h3><div class="opts">'+labs.map(l=>'<button type="button" class="opt sm lab" data-act="dlab" data-v="'+esc(l)+'" aria-pressed="'+mine.has(l)+'">'+esc(l)+'</button>').join("")+(labAdd?'<span class="newlab"><input type="text" class="inp" id="d-newlab" placeholder="Nieuw label" aria-label="Nieuw label" maxlength="40"><button type="button" class="btn sm" data-act="dlabok">Toevoegen</button></span>':'<button type="button" class="opt sm add" data-act="dlabadd">+ Eigen label</button>')+'</div></div></section>'
@@ -834,7 +839,7 @@ function formFrom(t){
 function tradeFromForm(){
   const base=F.id?byId(F.id):null;
   const n100=v=>{const x=num(v);return x==null?null:x/100};
-  return {...(base||{}),id:F.id,asset:F.asset.trim().toUpperCase(),direction:F.direction,account:num(F.account),risk:n100(F.risk),entry:num(F.entry),target:num(F.target),sl:num(F.sl),status:F.status,type:F.type,
+  return {...(base||{cap:true}),id:F.id,asset:F.asset.trim().toUpperCase(),direction:F.direction,account:num(F.account),risk:n100(F.risk),entry:num(F.entry),target:num(F.target),sl:num(F.sl),status:F.status,type:F.type,
     tps:F.tps.map(x=>({pct:n100(x.pct),price:num(x.price),hit:!!x.hit,hitTime:x.hit?x.hitTime:null})),
     slHit:F.slHit,slHitTime:F.slHit?F.slHitTime:null,slPrice:num(F.slPrice)!=null?num(F.slPrice):num(F.sl),labels:[...F.labels],entryDate:F.entryDate,
     notes:base?base.notes||"":"",score:base&&base.score!=null?base.score:null,closeDate:base?base.closeDate||null:null};
@@ -848,9 +853,6 @@ function vInvoer(id){
 function inp(id,label,val,ph,attrs,cp){const i='<input id="'+id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(val)+'" placeholder="'+esc(ph||"")+'"'+(attrs||"")+'>';return '<div><label for="'+id+'">'+label+'</label>'+(cp?'<div class="cpw">'+i+cpBtn(id,label)+'</div>':i)+'</div>'}
 /* kopieerknopjes: waardes zonder duizendtallen en met een punt, klaar om in OKX te plakken */
 const cpBtn=(id,label)=>'<button type="button" class="cp" data-act="cpy" data-for="'+id+'" aria-label="Kopieer '+esc(label)+'" title="Kopiëren">'+ic("copy","currentColor",16)+'</button>';
-/* OKX staat maximaal 10x hefboom toe: het maximum komt er tussen haakjes achter als de berekende contracts daarboven zitten */
-const MAX_LEV=10;
-const maxC=(c,acc)=>{const m=Math.floor(acc*MAX_LEV*100+1e-6)/100;return c!=null&&isFinite(c)&&acc>0&&c>m+0.005?m:null};
 const cpv=(v,d,label)=>v==null||!isFinite(v)?"—":'<button type="button" class="cpv" data-act="cpy" data-v="'+v.toFixed(d)+'" aria-label="Kopieer '+esc(label)+' '+v.toFixed(d)+'" title="Kopiëren">'+nf(v,d,d)+ic("copy","currentColor",13)+'</button>';
 async function copyText(t){
   try{await navigator.clipboard.writeText(t)}
@@ -982,9 +984,9 @@ function recalc(){
   document.querySelectorAll("#seg-st button").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.v===F.status)));
   const p=c.potential,cost=c.cost;
   const share=p!=null&&cost&&p>0?cost/(cost+p):null;
-  const C=2*Math.PI*40,mx=maxC(c.contracts,t.account);
+  const C=2*Math.PI*40,mx=c.mx;
   $("risk-box").innerHTML='<div class="donut" style="width:140px;height:140px;margin:4px auto"><svg width="140" height="140" viewBox="0 0 96 96" role="img" aria-label="Risico '+money(cost)+' tegenover mogelijke winst '+money(p)+'"><circle cx="48" cy="48" r="40" fill="none" stroke="'+(share!=null?"#22C55E":"#2E3843")+'" stroke-width="10"/>'+(share!=null?'<circle cx="48" cy="48" r="40" fill="none" stroke="#F87171" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(share*C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 48 48)"/>':'')+'</svg><span><b style="font-size:22px">'+(c.prr!=null?nf(c.prr,2,2):"—")+'</b><small>R/R</small></span></div>'
-  +'<div class="g2"><div class="mini'+(mx!=null?' wide':'')+'"><p>Contracts</p><b>'+cpv(c.contracts,2,"Contracts")+(mx!=null?' <span class="cmax">(max '+cpv(mx,2,"Maximale contracts")+')</span>':'')+'</b></div><div class="mini'+(mx!=null?' wide':'')+'"><p>R/R ratio</p><b>'+(c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</b></div><div class="mini r"><p>Stop loss cost</p><b>'+money(cost)+'</b></div><div class="mini g"><p>Potential profit</p><b>'+money(p)+'</b></div></div>'
+  +'<div class="g2"><div class="mini'+(mx!=null?' wide':'')+'"><p>Contracts</p><b>'+cpv(c.wanted,2,"Contracts")+(mx!=null?' <span class="cmax">(max '+cpv(mx,2,"Maximale contracts")+')</span>':'')+'</b></div><div class="mini'+(mx!=null?' wide':'')+'"><p>R/R ratio</p><b>'+(c.prr!=null?"1 : "+nf(c.prr,2,2):"—")+'</b></div><div class="mini r"><p>Stop loss cost</p><b>'+money(cost)+'</b></div><div class="mini g"><p>Potential profit</p><b>'+money(p)+'</b></div></div>'
   +(F.slHit||F.tps.some(x=>x.hit)?'<div class="mini" style="text-align:center"><p>PnL tot nu toe</p><b class="'+cls(c.pnl)+'">'+money(c.pnl,true)+'</b></div>':'');
   const sum=t.tps.reduce((a,x)=>a+(x.pct||0),0);
   const warn=[];
@@ -1141,7 +1143,7 @@ function vSettings(){
 function normTrade(x){
   if(!x||typeof x!=="object"||!x.id||!x.asset)return null;
   const n=v=>v==null||v===""?null:num(v);
-  const t={id:String(x.id),asset:String(x.asset).trim().toUpperCase(),direction:x.direction==="Short"?"Short":"Long",account:n(x.account),risk:n(x.risk),entry:n(x.entry),target:n(x.target),sl:n(x.sl),type:x.type||null,status:x.status==="Closed"?"Closed":"Open",
+  const t={id:String(x.id),asset:String(x.asset).trim().toUpperCase(),direction:x.direction==="Short"?"Short":"Long",...(x.cap===true?{cap:true}:{}),account:n(x.account),risk:n(x.risk),entry:n(x.entry),target:n(x.target),sl:n(x.sl),type:x.type||null,status:x.status==="Closed"?"Closed":"Open",
     entryDate:x.entryDate||isoNow(),closeDate:x.status==="Closed"?x.closeDate||x.entryDate||isoNow():null,
     tps:Array.isArray(x.tps)?x.tps.map(p=>({pct:n(p.pct),price:n(p.price),hit:!!p.hit,hitTime:p.hit?p.hitTime||null:null})):[],
     slHit:!!x.slHit,slHitTime:x.slHit?x.slHitTime||null:null,slPrice:n(x.slPrice)!=null?n(x.slPrice):n(x.sl),notes:x.notes?String(x.notes):"",score:n(x.score),labels:Array.isArray(x.labels)?x.labels.map(String):[]};
@@ -1248,7 +1250,7 @@ document.addEventListener("input",e=>{
   if(el.dataset.tp!=null){
     const i=+el.dataset.tp,k=el.dataset.k;
     if(k==="hit"){F.tps[i].hit=el.checked;F.tps[i].hitTime=el.checked?isoNow():null;$("tp-t"+i).textContent=el.checked?fhm(F.tps[i].hitTime):"";autoStatus()}
-    else{F.tps[i][k]=el.value;if(k==="pct")autoStatus();if(k==="price"&&i===F.tps.length-1){F.target=el.value;$("i-target").value=el.value;if(tpAuto())$('#tp-body input[data-tp="0"][data-k="pct"]').value=F.tps[0].pct}}
+    else{F.tps[i][k]=el.value;if(k==="pct")autoStatus();if(k==="price"&&i===F.tps.length-1){F.target=el.value;$("i-target").value=el.value;if(tpAuto())document.querySelector('#tp-body input[data-tp="0"][data-k="pct"]').value=F.tps[0].pct}}
   }
   else if(el.id==="i-slhit"){F.slHit=el.checked;F.slHitTime=el.checked?isoNow():null;autoStatus()}
   else if(el.id==="i-slprice")F.slPrice=el.value;
