@@ -100,14 +100,15 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
 .opt:hover{background:#2F3946}
 .opt[aria-checked=true],.opt.on{background:var(--bbg);color:var(--btx);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--b)}
 .opt.lab[aria-pressed=true]{background:var(--rbg);color:var(--rtx);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--r)}
-.opt.good[aria-pressed=true]{background:var(--gbg);color:var(--gtx);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--g)}
-.opt small{font-size:11px;font-weight:500;opacity:.75;margin-left:6px}
 .scorebig{display:flex;align-items:center;gap:14px;background:var(--in);border-radius:12px;padding:12px 14px}
 .scorebig>b{font-size:30px;font-weight:800;line-height:1;white-space:nowrap}.scorebig>b small{font-size:14px;font-weight:500;color:var(--mut)}
 .scorebig p{margin:0;font-size:12px;color:var(--mut)}
 .ptrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .ptrow .inp{flex:1 1 200px;width:auto;min-width:0}.ptrow .seg{flex:0 1 240px}.ptrow .seg button{font-size:13px;padding:0 8px}
 .ptrow .seg button[aria-checked=true]{background:var(--b);color:#fff;font-weight:700}
+.mk{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.mk small{font-size:11px;color:var(--mut);margin-left:6px}.mk .seg{width:168px}
+.mk .seg button[aria-pressed=true]{font-weight:700}.mk .seg button[aria-pressed=true][data-v=g]{background:var(--g);color:#062B14}.mk .seg button[aria-pressed=true][data-v=b]{background:var(--r);color:#3B0A0A}
 .quad{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .opt.add{background:none;border:1.5px dashed var(--line2);color:var(--mut)}
 .opt.sm{min-height:34px;padding:0 12px}
@@ -318,10 +319,9 @@ body.locked .side,body.locked .bnav{display:none}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TYPES=["Breakout","Range","Continuation","Rotation","Front-run"];
-/* Punten per trade: goed of slecht, met gewicht 1 (licht), 2 (normaal) of 3 (zwaar). Aan te passen bij Instellingen. */
+/* Algemene punten; per trade geef je elk punt goed of slecht. Gewicht 1 (licht), 2 (normaal) of 3 (zwaar). Aan te passen bij Instellingen. */
 const WNAME={1:"Licht",2:"Normaal",3:"Zwaar"};
-const POINTS0=[["g1","Plan vooraf gemaakt"],["g2","Met de trend mee"],["g3","Goede R/R"],["g4","Entry op een level"],["g5","Liquiditeit bekeken"],["g6","Rejection of gain"],["g7","TP op een goede plek"]].map(([id,name])=>({id,name,kind:"good",w:2}))
-  .concat([{id:"b1",name:"FOMO-entry",kind:"bad",w:3},{id:"b2",name:"Tegen de trend in",kind:"bad",w:2}]);
+const POINTS0=[["g1","Plan"],["g2","Trend"],["g3","R/R"],["g4","Entry"],["g5","Liquiditeit"],["g6","Rejection of gain"],["g7","Take profit"]].map(([id,name])=>({id,name,w:2}));
 const MAAND=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
 const MND=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
 const DAG=["zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"];
@@ -442,19 +442,20 @@ const byClose=(a,b)=>(a.closeDate||"").localeCompare(b.closeDate||"");
 const byEntryDesc=(a,b)=>(b.entryDate||"").localeCompare(a.entryDate||"");
 function wr(L){const w=L.filter(t=>sgn(cc(t).pnl)>0).length,l=L.filter(t=>sgn(cc(t).pnl)<0).length;return {w,l,n:L.length,p:L.length?w/L.length:null}}
 let points=POINTS0.map(p=>({...p})),pointsSaved=false;
-const ptsOf=k=>points.filter(p=>p.kind===k);
-/* t.checks = aangevinkte punten. Zolang die er niet zijn, staat een oud fout-label met dezelfde naam al aangevinkt (telt pas mee voor de score als je zelf iets aanvinkt). */
-const lblPoint=l=>points.find(p=>p.kind==="bad"&&(p.name===l||(p.id==="b1"&&l==="FOMO-entry")));
-function checksOf(t){return new Set(t.checks||(t.labels||[]).map(lblPoint).filter(Boolean).map(p=>p.id))}
-const oldLabels=t=>(t.labels||[]).filter(l=>t.checks||!lblPoint(l));
-/* score = 1 + 4 x (goed aangevinkt - slecht aangevinkt) / alle goede punten, tussen 1 en 5, op halven */
+/* t.marks = {punt-id: "g" (goed) of "b" (slecht)}. t.checks is de eerste versie (losse goede en slechte vinkjes, 28-12-2026) en wordt hier omgezet. */
+function marksOf(t){
+  if(t.marks)return t.marks;
+  const m={},c=t.checks||[];
+  for(const id of c)if(id!=="b1"&&id!=="b2")m[id]=points.some(p=>p.id===id&&p.bad)?"b":"g";
+  if(c.includes("b1"))m.g4="b";
+  if(c.includes("b2"))m.g2="b";
+  return m;
+}
+/* score = 1 + 4 x goed / (goed + slecht), op halven; lege punten tellen niet mee */
 function scoreInfo(t){
-  if(!t.checks)return null;
-  const on=points.filter(p=>t.checks.includes(p.id)),sw=L=>L.reduce((a,p)=>a+p.w,0);
-  const max=sw(ptsOf("good"));
-  if(!on.length||!max)return null;
-  const good=sw(on.filter(p=>p.kind==="good")),bad=sw(on.filter(p=>p.kind==="bad"));
-  return {good,bad,max,score:Math.round((1+4*Math.max(0,good-bad)/max)*2)/2};
+  const m=marksOf(t),G=points.filter(p=>m[p.id]==="g"),B=points.filter(p=>m[p.id]==="b"),sw=L=>L.reduce((a,p)=>a+p.w,0);
+  if(!G.length&&!B.length)return null;
+  return {good:G.length,bad:B.length,open:points.length-G.length-B.length,score:Math.round((1+4*sw(G)/(sw(G)+sw(B)))*2)/2};
 }
 const scoreOf=t=>{const i=scoreInfo(t);return i?i.score:t.score!=null?t.score:null};
 
@@ -577,14 +578,14 @@ function vDetail(id){
   +'</section>'+scoreCard(t)+'</div>';
 }
 function scoreCard(t){
-  const on=checksOf(t),i=scoreInfo(t),s=scoreOf(t),old=oldLabels(t);
+  const m=marksOf(t),i=scoreInfo(t),s=scoreOf(t),old=t.labels||[];
   let h='<section class="card half" style="display:flex;flex-direction:column;gap:14px"><h2>Score</h2>';
-  if(!isClosed(t)&&!i&&t.score==null)return h+'<p class="empty">Zodra de trade gesloten is, vink je hier aan wat goed en slecht ging. Daaruit volgt de score.</p></section>';
-  h+='<div class="scorebig"><b>'+(s!=null?nf(s,0,1):"—")+' <small>/ 5</small></b><p>'+(i?i.good+" van de "+i.max+" punten goed"+(i.bad?", "+i.bad+" eraf voor slechte punten":""):t.score!=null?"Deze score gaf je zelf. Vink punten aan om hem te laten berekenen.":"Vink aan wat goed en slecht ging. Daaruit volgt de score.")+'</p></div>';
-  const list=(k,title,c)=>'<div><h3>'+title+'</h3><div class="opts">'+(ptsOf(k).map(p=>'<button type="button" class="opt sm '+c+'" data-act="chk" data-v="'+esc(p.id)+'" aria-pressed="'+on.has(p.id)+'">'+(on.has(p.id)?"✓ ":"")+esc(p.name)+(p.w!==2?'<small>'+WNAME[p.w].toLowerCase()+'</small>':'')+'</button>').join("")||'<p class="sub" style="margin:0">Nog geen punten.</p>')+'</div></div>';
-  h+=list("good","Goede punten","good")+list("bad","Slechte punten","lab");
+  if(!isClosed(t)&&!i&&t.score==null)return h+'<p class="empty">Zodra de trade gesloten is, geef je hier per punt aan of het goed of slecht ging. Daaruit volgt de score.</p></section>';
+  h+='<div class="scorebig"><b>'+(s!=null?nf(s,0,1):"—")+' <small>/ 5</small></b><p>'+(i?i.good+" goed, "+i.bad+" slecht"+(i.open?", "+i.open+" niet ingevuld":""):t.score!=null?"Deze score gaf je zelf. Kies goed of slecht om hem te laten berekenen.":"Kies per punt goed of slecht. Wat je leeg laat, telt niet mee.")+'</p></div>';
+  const b=(p,v,l)=>'<button type="button" data-act="mark" data-id="'+esc(p.id)+'" data-v="'+v+'" aria-pressed="'+(m[p.id]===v)+'">'+l+'</button>';
+  h+='<div>'+(points.map(p=>'<div class="mk"><span>'+esc(p.name)+(p.w!==2?'<small>'+WNAME[p.w].toLowerCase()+'</small>':'')+'</span><div class="seg" role="group" aria-label="'+esc(p.name)+'">'+b(p,"g","Goed")+b(p,"b","Slecht")+'</div></div>').join("")||'<p class="empty">Nog geen punten. Voeg ze toe bij Instellingen.</p>')+'</div>';
   if(old.length)h+='<div><h3>Oude fout-labels <span class="mut" style="font-weight:500">(tellen niet mee)</span></h3><div class="opts">'+old.map(l=>'<button type="button" class="opt sm" data-act="oldlab" data-v="'+esc(l)+'" aria-label="Oud label '+esc(l)+' weghalen">'+esc(l)+' ✕</button>').join("")+'</div></div>';
-  return h+'<p class="sub" style="margin:0">Punten en gewichten pas je aan bij <a href="#instellingen" style="color:#60A5FA">Instellingen</a>.</p></section>';
+  return h+'<p class="sub" style="margin:0">Tik nog een keer om een keuze te wissen. Punten en gewichten pas je aan bij <a href="#instellingen" style="color:#60A5FA">Instellingen</a>.</p></section>';
 }
 
 /* ---------- Chart: BTC XPERP van OKX ---------- */
@@ -1126,11 +1127,11 @@ function vPerformance(){
   +'<section class="card half"><div class="ch"><div><h2>PnL per weekdag</h2><p class="sub">Op de dag dat de trade sloot.</p></div></div>'+vbars(wd,150,{gap:10,vals:v=>money(v,true)})+'</section></div>';
   h+='<div class="row">'+scoreTrend(L)+scoreQuad(L)+'</div>';
   // kalender + slechte punten (en oude fout-labels)
-  const lab={};L.forEach(t=>{const on=checksOf(t);[...new Set([...ptsOf("bad").filter(p=>on.has(p.id)).map(p=>p.name),...oldLabels(t)])].forEach(l=>{lab[l]=lab[l]||{n:0,p:0};lab[l].n++;lab[l].p+=cc(t).pnl})});
+  const lab={};L.forEach(t=>{const m=marksOf(t);[...new Set([...points.filter(p=>m[p.id]==="b").map(p=>p.name),...(t.labels||[])])].forEach(l=>{lab[l]=lab[l]||{n:0,p:0};lab[l].n++;lab[l].p+=cc(t).pnl})});
   const le=Object.entries(lab).sort((a,b)=>a[1].p-b[1].p);
   const lmax=Math.max(EPS,...le.map(([,x])=>Math.abs(x.p)));
-  const lb=le.length?le.map(([l,x])=>'<div class="hbar"><span>'+esc(l)+'</span><div class="tr"><i style="width:'+Math.round(Math.abs(x.p)/lmax*100)+'%;background:'+(x.p<0?"#F87171":"#22C55E")+'"></i></div><span style="white-space:nowrap"><b class="'+cls(x.p)+'">'+money(x.p,true)+'</b> <span class="mut" style="font-size:12px">('+x.n+'×)</span></span></div>').join(""):'<p class="empty">Nog geen slechte punten bij deze trades. Vink ze aan op het detailscherm van een trade.</p>';
-  h+='<div class="row">'+calHtml.replace('class="card"','class="card half"')+'<section class="card half"><div class="ch"><div><h2>Wat kost je het meest?</h2><p class="sub">Totale PnL van trades met dit slechte punt.</p></div></div>'+lb+'</section></div>';
+  const lb=le.length?le.map(([l,x])=>'<div class="hbar"><span>'+esc(l)+'</span><div class="tr"><i style="width:'+Math.round(Math.abs(x.p)/lmax*100)+'%;background:'+(x.p<0?"#F87171":"#22C55E")+'"></i></div><span style="white-space:nowrap"><b class="'+cls(x.p)+'">'+money(x.p,true)+'</b> <span class="mut" style="font-size:12px">('+x.n+'×)</span></span></div>').join(""):'<p class="empty">Nog geen punten op slecht bij deze trades. Dat doe je op het detailscherm van een trade.</p>';
+  h+='<div class="row">'+calHtml.replace('class="card"','class="card half"')+'<section class="card half"><div class="ch"><div><h2>Wat kost je het meest?</h2><p class="sub">Totale PnL van trades waarin dit punt slecht ging.</p></div></div>'+lb+'</section></div>';
   // per asset
   const as=[...new Set(L.map(t=>t.asset))].map(a=>{const S=L.filter(t=>t.asset===a);return {a,S,x:wr(S),p:sumP(S)}}).sort((a,b)=>b.p-a.p);
   h+='<section class="card"><div class="ch"><h2>Per asset</h2></div><div class="scroll"><table class="t"><thead><tr><th scope="col">Asset</th><th scope="col" class="num">Trades</th><th scope="col" class="num">W / L</th><th scope="col" class="num">Win ratio</th><th scope="col" class="num">Gem. PnL</th><th scope="col" class="num">PnL</th></tr></thead><tbody>'
@@ -1197,13 +1198,16 @@ function vSettings(){
 }
 function pointsCard(){
   const row=p=>'<div class="ptrow"><input type="text" class="inp" data-pt="'+esc(p.id)+'" maxlength="40" aria-label="Naam van het punt" value="'+esc(p.name)+'"><div class="seg" role="radiogroup" aria-label="Gewicht van '+esc(p.name)+'">'+[1,2,3].map(w=>'<button type="button" role="radio" data-act="ptw" data-id="'+esc(p.id)+'" data-v="'+w+'" aria-checked="'+(p.w===w)+'">'+WNAME[w]+'</button>').join("")+'</div><button type="button" class="x" data-act="ptdel" data-id="'+esc(p.id)+'" aria-label="'+esc(p.name)+' verwijderen">✕</button></div>';
-  const list=(k,title)=>'<div><h3>'+title+'</h3>'+ptsOf(k).map(row).join("")+'<div class="ptrow"><input type="text" class="inp" id="pt-new-'+k+'" maxlength="40" placeholder="Nieuw punt" aria-label="Nieuw punt bij '+title.toLowerCase()+'"><button type="button" class="btn s sm" data-act="ptadd" data-v="'+k+'">Toevoegen</button></div></div>';
-  return '<section class="card" style="display:flex;flex-direction:column;gap:16px"><div><h2>Punten en score</h2><p class="sub">Licht telt 1, normaal 2 en zwaar 3. Alle goede punten en geen slechte is een 5. Een gemist goed punt en een slecht punt halen er iets af. Verander je hier iets, dan rekenen de scores van je oude trades mee.</p></div>'+list("good","Goede punten")+list("bad","Slechte punten")+'</section>';
+  return '<section class="card" style="display:flex;flex-direction:column;gap:16px"><div><h2>Punten en score</h2><p class="sub">Per trade geef je elk punt goed of slecht. Licht telt 1, normaal 2 en zwaar 3. Alles goed is een 5, alles slecht een 1, en wat je leeg laat telt niet mee. Verander je hier iets, dan rekenen de scores van je oude trades mee.</p></div><div>'+points.map(row).join("")+'<div class="ptrow"><input type="text" class="inp" id="pt-new" maxlength="40" placeholder="Nieuw punt" aria-label="Nieuw punt"><button type="button" class="btn s sm" data-act="ptadd">Toevoegen</button></div></div></section>';
 }
+const OLDNAME={g1:"Plan vooraf gemaakt",g2:"Met de trend mee",g3:"Goede R/R",g4:"Entry op een level",g5:"Liquiditeit bekeken",g6:"Rejection of gain",g7:"TP op een goede plek"};
 function normPoints(L){
   if(!Array.isArray(L))return null;
-  const ids=new Set();
-  return L.filter(p=>p&&p.id&&p.name&&!ids.has(String(p.id))&&ids.add(String(p.id))).map(p=>({id:String(p.id),name:String(p.name).slice(0,40),kind:p.kind==="bad"?"bad":"good",w:[1,2,3].includes(p.w)?p.w:2}));
+  const ids=new Set(),oud=L.some(p=>p&&p.kind);
+  return L.filter(p=>p&&p.id&&p.name&&!(oud&&(p.id==="b1"||p.id==="b2"))&&!ids.has(String(p.id))&&ids.add(String(p.id))).map(p=>{
+    const id=String(p.id),d=oud&&OLDNAME[id]===p.name?POINTS0.find(x=>x.id===id):null;
+    return {id,name:d?d.name:String(p.name).slice(0,40),w:[1,2,3].includes(p.w)?p.w:2,...(p.bad||p.kind==="bad"?{bad:true}:{})};
+  });
 }
 async function savePoints(){
   pointsSaved=true;
@@ -1211,18 +1215,18 @@ async function savePoints(){
   try{const s=await seal({points});await mutate(d=>{d.points=s});state("")}
   catch(e){state("Opslaan lukte niet. Controleer je internet en probeer het opnieuw.",true)}
 }
-const ptTaken=(name,kind,id)=>points.some(p=>p.kind===kind&&p.id!==id&&p.name.toLowerCase()===name.toLowerCase());
-async function addPoint(kind){
-  const el=$("pt-new-"+kind),name=el.value.trim().slice(0,40);
+const ptTaken=(name,id)=>points.some(p=>p.id!==id&&p.name.toLowerCase()===name.toLowerCase());
+async function addPoint(){
+  const el=$("pt-new"),name=el.value.trim().slice(0,40);
   if(!name){el.focus();return}
-  if(ptTaken(name,kind)){toast("Dit punt staat er al");return}
-  points.push({id:"p"+Date.now().toString(36),name,kind,w:2});
-  show(true);$("pt-new-"+kind).focus();await savePoints();
+  if(ptTaken(name)){toast("Dit punt staat er al");return}
+  points.push({id:"p"+Date.now().toString(36),name,w:2});
+  show(true);$("pt-new").focus();await savePoints();
 }
 async function renamePoint(el){
   const p=points.find(x=>x.id===el.dataset.pt);if(!p)return;
   const name=el.value.trim().slice(0,40);
-  if(!name||ptTaken(name,p.kind,p.id)){el.value=p.name;toast(name?"Dit punt staat er al":"Een punt heeft een naam nodig");return}
+  if(!name||ptTaken(name,p.id)){el.value=p.name;toast(name?"Dit punt staat er al":"Een punt heeft een naam nodig");return}
   if(name===p.name)return;
   p.name=name;el.value=name;await savePoints();toast("Naam aangepast");
 }
@@ -1232,7 +1236,7 @@ function normTrade(x){
   const t={id:String(x.id),asset:String(x.asset).trim().toUpperCase(),direction:x.direction==="Short"?"Short":"Long",...(x.cap===true?{cap:true}:{}),account:n(x.account),risk:n(x.risk),entry:n(x.entry),target:n(x.target),sl:n(x.sl),type:x.type||null,status:x.status==="Closed"?"Closed":"Open",
     entryDate:x.entryDate||isoNow(),closeDate:x.status==="Closed"?x.closeDate||x.entryDate||isoNow():null,
     tps:Array.isArray(x.tps)?x.tps.map(p=>({pct:n(p.pct),price:n(p.price),hit:!!p.hit,hitTime:p.hit?p.hitTime||null:null})):[],
-    slHit:!!x.slHit,slHitTime:x.slHit?x.slHitTime||null:null,slPrice:n(x.slPrice)!=null?n(x.slPrice):n(x.sl),notes:x.notes?String(x.notes):"",score:n(x.score),labels:Array.isArray(x.labels)?x.labels.map(String):[],...(Array.isArray(x.checks)?{checks:x.checks.map(String)}:{})};
+    slHit:!!x.slHit,slHitTime:x.slHit?x.slHitTime||null:null,slPrice:n(x.slPrice)!=null?n(x.slPrice):n(x.sl),notes:x.notes?String(x.notes):"",score:n(x.score),labels:Array.isArray(x.labels)?x.labels.map(String):[],...(x.marks&&typeof x.marks==="object"?{marks:Object.fromEntries(Object.entries(x.marks).filter(([,v])=>v==="g"||v==="b"))}:Array.isArray(x.checks)?{checks:x.checks.map(String)}:{})};
   if(!(t.entry>0)||!(t.sl>0))return null;
   return t;
 }
@@ -1299,12 +1303,10 @@ document.addEventListener("click",async e=>{
     }
   }
   else if(a==="note"){const val=$("d-note").value,id=arg;noteDraft=null;await patchTrade(id,t=>{t.notes=val});toast("Notitie opgeslagen")}
-  else if(a==="chk"){await patchTrade(arg,t=>{
-    const on=checksOf(t);if(!t.checks)t.labels=t.labels.filter(l=>!lblPoint(l));
-    on.has(v)?on.delete(v):on.add(v);t.checks=[...on]})}
+  else if(a==="mark"){const id=b.dataset.id;await patchTrade(arg,t=>{const m={...marksOf(t)};if(m[id]===v)delete m[id];else m[id]=v;t.marks=m;delete t.checks})}
   else if(a==="oldlab"){await patchTrade(arg,t=>{t.labels=t.labels.filter(l=>l!==v)})}
   else if(a==="ptw"){const p=points.find(x=>x.id===b.dataset.id);if(p&&p.w!==+v){p.w=+v;b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",String(x===b)));await savePoints()}}
-  else if(a==="ptadd")await addPoint(v);
+  else if(a==="ptadd")await addPoint();
   else if(a==="ptdel"){
     const p=points.find(x=>x.id===b.dataset.id);if(!p)return;
     if(await ask("Punt verwijderen?","\u201c"+p.name+"\u201d verdwijnt uit de lijst en telt bij geen enkele trade meer mee. De scores van je oude trades veranderen daardoor.","Verwijderen")){points=points.filter(x=>x.id!==p.id);show(true);await savePoints()}
@@ -1340,7 +1342,7 @@ document.addEventListener("change",e=>{if(e.target.id==="imp-file"&&e.target.fil
 document.addEventListener("submit",e=>{if(e.target.id==="f-inv"){e.preventDefault();submitForm()}});
 document.addEventListener("keydown",e=>{
   if(e.key!=="Enter")return;
-  if(e.target.id==="pt-new-good"||e.target.id==="pt-new-bad"){e.preventDefault();addPoint(e.target.id.slice(7))}
+  if(e.target.id==="pt-new"){e.preventDefault();addPoint()}
   else if(e.target.dataset&&e.target.dataset.pt)e.target.blur();
   else if(e.target.tagName==="INPUT"&&e.target.closest("#f-inv"))e.preventDefault();
 });
