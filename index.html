@@ -1078,21 +1078,15 @@ function vPerformance(){
   if(!L.length)return head+'<p class="empty">Nog geen gesloten trades in deze selectie.</p>'+calHtml;
   const pn=L.map(t=>cc(t).pnl),W=pn.filter(v=>v>EPS),Lo=pn.filter(v=>v<-EPS);
   const gw=W.reduce((a,b)=>a+b,0),gl=-Lo.reduce((a,b)=>a+b,0),net=gw-gl;
-  const pf=gl>EPS?gw/gl:null;
   const Rs=L.map(t=>cc(t).R).filter(v=>v!=null);
   const expR=Rs.length?Rs.reduce((a,b)=>a+b,0)/Rs.length:null;
-  let eq=0,peak=0,mdd=0;pn.forEach(v=>{eq+=v;peak=Math.max(peak,eq);mdd=Math.max(mdd,peak-eq)});
-  let sw=0,sl=0,cw=0,cl=0;pn.forEach(v=>{if(v>EPS){cw++;cl=0}else if(v<-EPS){cl++;cw=0}sw=Math.max(sw,cw);sl=Math.max(sl,cl)});
   const w=wr(L);
   const kpi=(l,v,c,s,fs)=>'<div class="card" style="padding:16px"><p class="sub" style="margin:0">'+l+'</p><p style="margin:4px 0 0;font-size:'+(fs||22)+'px;font-weight:800;white-space:nowrap" class="'+(c||"")+'">'+v+'</p>'+(s?'<p class="sub">'+s+'</p>':'')+'</div>';
   let h=head+'<div class="tiles sm">'
   +kpi("Net PnL",money(net,true),cls(net),L.length+" trades")
   +kpi("Win ratio",pct(w.p),"",w.w+" W · "+w.l+" L")
-  +kpi("Profit factor",pf!=null?nf(pf,2,2):(gw>EPS?"∞":"—"),pf!=null?(pf>=1?"pos":"neg"):"","winst ÷ verlies")
   +kpi("Expectancy",money(net/L.length,true),cls(net),"per trade · "+rmult(expR))
   +kpi("Gem. winst / verlies",'<span class="pos">'+(W.length?money(gw/W.length):"—")+'</span> <span class="mut" style="font-weight:500">/</span> <span class="neg">'+(Lo.length?money(-gl/Lo.length):"—")+'</span>',"","",18)
-  +kpi("Max drawdown",mdd>EPS?money(-mdd):"$0.00",mdd>EPS?"neg":"","grootste daling vanaf een top")
-  +kpi("Langste reeks",'<span class="pos">'+sw+' W</span> <span class="mut" style="font-weight:500">·</span> <span class="neg">'+sl+' L</span>')
   +'</div>';
   // equity curve
   h+='<section class="card"><div class="ch"><h2>Equity curve</h2><span class="'+cls(net)+'" style="font-weight:600">'+money(net,true)+'</span></div>'+equity(L)+'<div class="axis"><span>Trade 1</span><span>Trade '+L.length+'</span></div></section>';
@@ -1106,24 +1100,13 @@ function vPerformance(){
   const st=STYLES.map(s=>{const S=L.filter(t=>cc(t).style===s),x=wr(S),p=sumP(S),ad=S.length?S.reduce((a,t)=>a+cc(t).duration,0)/S.length:null;
     return '<div class="mini" style="padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px;margin:0">'+s+'</b><span class="chip n">'+S.length+' trades</span></div><p style="margin-top:4px">'+(s==="Scalp"?"korter dan 1 uur":s==="Daytrade"?"1 tot 24 uur":"langer dan een dag")+'</p><div class="g2" style="margin-top:10px"><div><p>Win ratio</p><b>'+pct(x.p)+'</b></div><div><p>PnL</p><b class="'+cls(p)+'">'+(S.length?money(p,true):"—")+'</b></div></div><p style="margin-top:8px">Gem. duur: '+(ad!=null?dur(ad):"—")+'</p></div>'}).join("");
   h+='<section class="card"><div class="ch"><div><h2>Per tradestijl</h2><p class="sub">Automatisch bepaald uit hoe lang de trade openstond.</p></div></div><div class="st3">'+st+'</div></section>';
-  // R-verdeling + TP-hitrate
-  const RB=[["≤ −1R",r=>r<=-1],["−1 – 0R",r=>r>-1&&r<0],["0 – 1R",r=>r>=0&&r<1],["1 – 2R",r=>r>=1&&r<2],["2 – 3R",r=>r>=2&&r<3],["3R +",r=>r>=3]];
-  const rcount=RB.map(([lb,f])=>({lb,n:Rs.filter(f).length}));
-  const rmax=Math.max(1,...rcount.map(x=>x.n));
-  const rb='<div class="bars" role="img" aria-label="Resultaat in R: '+rcount.map(x=>x.lb+" "+x.n).join(", ")+'" style="gap:10px">'+rcount.map((x,i)=>'<div class="c"><div class="vl">'+x.n+'</div><div class="u" style="height:130px"><i style="height:'+(x.n?Math.max(4,Math.round(x.n/rmax*130)):0)+'px;background:'+(i<2?"#F87171":"#22C55E")+'"></i></div><div class="lb">'+x.lb+'</div></div>').join("")+'</div>';
+  // TP-hitrate + weekdag
   const hr=[1,2,3].map(n=>{const S=L.filter(t=>(t.tps||[]).length>=n),k=S.filter(t=>t.tps[n-1].hit).length;return {lb:"TP"+n,p:S.length?k/S.length:null,s:k+" van "+S.length}});
   const t1=L.filter(t=>t.tps&&t.tps[0]&&t.tps[0].hit),be=t1.filter(t=>t.slHit&&Math.abs((t.slPrice!=null?t.slPrice:t.sl)-t.entry)<=Math.abs(t.entry)*1e-6).length;
   hr.push({lb:"BE-stop na TP1",p:t1.length?be/t1.length:null,s:be+" van "+t1.length,c:"#FBBF24"});
   const hb=hr.map(x=>'<div class="hbar"><span>'+x.lb+'</span><div class="tr"><i style="width:'+(x.p!=null?Math.round(x.p*100):0)+'%;background:'+(x.c||"#22C55E")+'"></i></div><span style="white-space:nowrap"><b>'+pct(x.p)+'</b> <span class="mut" style="font-size:12px">('+x.s+')</span></span></div>').join("");
-  h+='<div class="row"><section class="card half"><div class="ch"><div><h2>Resultaat in R</h2><p class="sub">1R = je risico per trade (stop loss cost).</p></div></div>'+rb+'</section>'
-  +'<section class="card half"><div class="ch"><div><h2>TP-hitrate</h2><p class="sub">Hoe vaak haal je je take profits? BE-stop: SL op je entry geraakt na TP1.</p></div></div>'+hb+'</section></div>';
-  // score + weekdag
-  const SB=[["1 – 2",s=>s<=2],["2.5 – 3",s=>s>2&&s<=3],["3.5 – 4",s=>s>3&&s<=4],["4.5 – 5",s=>s>4]];
-  const sc=SB.map(([lb,f])=>{const S=L.filter(t=>scoreOf(t)!=null&&f(scoreOf(t)));return {lb,n:S.length,v:S.length?sumP(S)/S.length:0}});
-  const noScore=L.filter(t=>scoreOf(t)==null).length;
   const wd=[1,2,3,4,5,6,0].map(d=>{const S=L.filter(t=>toD(t.closeDate).getDay()===d),p=sumP(S);return {v:p,lb:DAG[d].slice(0,2).replace(/^./,c=>c.toUpperCase()),title:DAG[d]+": "+money(p,true)+" ("+S.length+" trades)"}});
-  h+='<div class="row"><section class="card half"><div class="ch"><div><h2>Score vs resultaat</h2><p class="sub">Gemiddelde PnL per trade, per score.'+(noScore?" "+noScore+" trades zonder score tellen niet mee.":"")+'</p></div></div>'
-  +vbars(sc.map(x=>({v:x.v,lb:x.lb+" ("+x.n+")",title:"Score "+x.lb+": gemiddeld "+money(x.v,true)+" over "+x.n+" trades"})),150,{gap:12,vals:v=>money(v,true),empty:"Nog geen trades met een score in deze selectie."})+'</section>'
+  h+='<div class="row"><section class="card half"><div class="ch"><div><h2>TP-hitrate</h2><p class="sub">Hoe vaak haal je je take profits? BE-stop: SL op je entry geraakt na TP1.</p></div></div>'+hb+'</section>'
   +'<section class="card half"><div class="ch"><div><h2>PnL per weekdag</h2><p class="sub">Op de dag dat de trade sloot.</p></div></div>'+vbars(wd,150,{gap:10,vals:v=>money(v,true)})+'</section></div>';
   h+='<div class="row">'+scoreTrend(L)+scoreQuad(L)+'</div>';
   // kalender + slechte punten
