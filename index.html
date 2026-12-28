@@ -1126,8 +1126,8 @@ function vPerformance(){
   +vbars(sc.map(x=>({v:x.v,lb:x.lb+" ("+x.n+")",title:"Score "+x.lb+": gemiddeld "+money(x.v,true)+" over "+x.n+" trades"})),150,{gap:12,vals:v=>money(v,true),empty:"Nog geen trades met een score in deze selectie."})+'</section>'
   +'<section class="card half"><div class="ch"><div><h2>PnL per weekdag</h2><p class="sub">Op de dag dat de trade sloot.</p></div></div>'+vbars(wd,150,{gap:10,vals:v=>money(v,true)})+'</section></div>';
   h+='<div class="row">'+scoreTrend(L)+scoreQuad(L)+'</div>';
-  // kalender + slechte punten (en oude fout-labels)
-  const lab={};L.forEach(t=>{const m=marksOf(t);[...new Set([...points.filter(p=>m[p.id]==="b").map(p=>p.name),...(t.labels||[])])].forEach(l=>{lab[l]=lab[l]||{n:0,p:0};lab[l].n++;lab[l].p+=cc(t).pnl})});
+  // kalender + slechte punten
+  const lab={};L.forEach(t=>{const m=marksOf(t);points.filter(p=>m[p.id]==="b").map(p=>p.name).forEach(l=>{lab[l]=lab[l]||{n:0,p:0};lab[l].n++;lab[l].p+=cc(t).pnl})});
   const le=Object.entries(lab).sort((a,b)=>a[1].p-b[1].p);
   const lmax=Math.max(EPS,...le.map(([,x])=>Math.abs(x.p)));
   const lb=le.length?le.map(([l,x])=>'<div class="hbar"><span>'+esc(l)+'</span><div class="tr"><i style="width:'+Math.round(Math.abs(x.p)/lmax*100)+'%;background:'+(x.p<0?"#F87171":"#22C55E")+'"></i></div><span style="white-space:nowrap"><b class="'+cls(x.p)+'">'+money(x.p,true)+'</b> <span class="mut" style="font-size:12px">('+x.n+'×)</span></span></div>').join(""):'<p class="empty">Nog geen punten op slecht bij deze trades. Dat doe je op het detailscherm van een trade.</p>';
