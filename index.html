@@ -109,6 +109,11 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical}
 .mk{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .mk small{font-size:11px;color:var(--mut);margin-left:6px}.mk .seg{width:168px}
 .mk .seg button[aria-pressed=true]{font-weight:700}.mk .seg button[aria-pressed=true][data-v=g]{background:var(--g);color:#062B14}.mk .seg button[aria-pressed=true][data-v=b]{background:var(--r);color:#3B0A0A}
+.eq{position:relative;touch-action:pan-y;cursor:crosshair}
+.eq .ln{position:absolute;top:0;bottom:0;width:1px;background:var(--mut);opacity:.6;pointer-events:none}
+.eq .dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid var(--card);pointer-events:none}
+.eq .tip{position:absolute;top:0;background:var(--in);border:1px solid var(--line2);border-radius:12px;padding:8px 12px;font-size:12px;color:var(--mut);white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.eq .tip b{display:block;font-size:16px;color:var(--tx)}.eq .tip b.pos{color:var(--g2)}.eq .tip b.neg{color:var(--r)}
 .quad{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .opt.add{background:none;border:1.5px dashed var(--line2);color:var(--mut)}
 .opt.sm{min-height:34px;padding:0 12px}
@@ -1089,7 +1094,7 @@ function vPerformance(){
   +kpi("Gem. winst / verlies",'<span class="pos">'+(W.length?money(gw/W.length):"—")+'</span> <span class="mut" style="font-weight:500">/</span> <span class="neg">'+(Lo.length?money(-gl/Lo.length):"—")+'</span>',"","",18)
   +'</div>';
   // equity curve
-  h+='<section class="card"><div class="ch"><h2>Equity curve</h2><span class="'+cls(net)+'" style="font-weight:600">'+money(net,true)+'</span></div>'+equity(L)+'<div class="axis"><span>Trade 1</span><span>Trade '+L.length+'</span></div></section>';
+  h+='<section class="card"><div class="ch"><h2>Equity curve</h2><span class="'+cls(net)+'" style="font-weight:600">'+money(net,true)+'</span></div>'+equity(L)+'<div class="axis"><span>Start</span><span>Trade '+L.length+'</span></div></section>';
   // long vs short + per type
   const ls=["Long","Short"].map(d=>{const S=base.filter(t=>t.direction===d),x=wr(S),p=sumP(S);return '<div class="mini" style="padding:14px;display:flex;gap:14px;align-items:center">'+donut(x.p,d==="Long"?"#22C55E":"#F87171",72,'<b style="font-size:14px">'+pct(x.p)+'</b>',d+" win ratio "+pct(x.p))+'<div><p style="font-size:12px">'+dirChip(d)+'</p><b class="'+cls(p)+'" style="font-size:18px">'+money(p,true)+'</b><p>'+S.length+' trades · '+x.w+' W / '+x.l+' L</p></div></div>'}).join("");
   const types=[...new Set(L.map(t=>t.type||"Geen type"))];
@@ -1142,6 +1147,7 @@ function scoreQuad(L){
   const cell=(hi,win,title,text)=>{const X=S.filter(t=>(scoreOf(t)>=3.5)===hi&&sgn(cc(t).pnl)===(win?1:-1)),p=sumP(X);return '<div class="mini '+(X.length?win?"g":"r":"")+'" style="padding:14px"><p style="font-size:12px;font-weight:600">'+title+'</p><b style="font-size:20px">'+X.length+(X.length===1?" trade":" trades")+'</b><p>'+(X.length?money(p,true)+" · ":"")+text+'</p></div>'};
   return head+'<div class="quad">'+cell(true,true,"Goed getraded, winst","zo hoort het")+cell(true,false,"Goed getraded, verlies","pech, hoort erbij")+cell(false,true,"Slecht getraded, winst","geluk gehad")+cell(false,false,"Slecht getraded, verlies","hier valt te leren")+'</div>'+(be?'<p class="sub" style="margin-top:10px">'+be+(be===1?" trade":" trades")+' op break-even niet meegeteld.</p>':'')+'</section>';
 }
+let EQ=[];
 function equity(L){
   let s=0;const pts=[0,...L.map(t=>s+=cc(t).pnl)];
   const W=600,H=200,p=8,mx=Math.max(0,...pts),mn=Math.min(0,...pts),rg=(mx-mn)||1;
@@ -1149,8 +1155,25 @@ function equity(L){
   const line=pts.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("");
   const area=line+"L"+x(pts.length-1).toFixed(1)+" "+y(0).toFixed(1)+"L"+x(0).toFixed(1)+" "+y(0).toFixed(1)+"Z";
   const col=s<-EPS?"#F87171":"#4ADE80";
-  return '<svg viewBox="0 0 600 200" preserveAspectRatio="none" style="width:100%;height:200px;display:block" role="img" aria-label="Equity curve: van $0 naar '+money(s,true)+' over '+L.length+' trades"><defs><linearGradient id="eqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".35"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="600" y1="'+y(0).toFixed(1)+'" y2="'+y(0).toFixed(1)+'" stroke="#3A4552" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="'+area+'" fill="url(#eqg)"/><path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+  EQ=pts.map((v,i)=>({v,x:x(i)/W,y:y(v),t:i?L[i-1]:null}));
+  return '<div class="eq" id="eq"><svg viewBox="0 0 600 200" preserveAspectRatio="none" style="width:100%;height:200px;display:block" role="img" aria-label="Equity curve: van $0 naar '+money(s,true)+' over '+L.length+' trades"><defs><linearGradient id="eqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".35"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="600" y1="'+y(0).toFixed(1)+'" y2="'+y(0).toFixed(1)+'" stroke="#3A4552" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="'+area+'" fill="url(#eqg)"/><path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div id="eq-h" hidden><i class="ln"></i><i class="dot" style="background:'+col+'"></i><div class="tip" role="status"></div></div></div>';
 }
+/* muis erover (of tikken/vegen op de telefoon): dichtstbijzijnde trade met het totaal tot dan toe */
+function eqHover(e){
+  const h=$("eq-h");if(!h)return;
+  const box=e.target.closest&&e.target.closest("#eq");
+  if(!box||!EQ.length){h.hidden=true;return}
+  const r=box.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;
+  let k=0;EQ.forEach((q,i)=>{if(Math.abs(q.x-f)<Math.abs(EQ[k].x-f))k=i});
+  const q=EQ[k],px=q.x*r.width,[ln,dot,tip]=h.children;
+  h.hidden=false;ln.style.left=dot.style.left=px+"px";dot.style.top=q.y+"px";
+  tip.innerHTML='<b class="'+cls(q.v)+'">'+money(q.v,true)+'</b>'+(q.t?"Trade "+k+" · "+esc(q.t.asset)+" · "+fdd(q.t.closeDate)+'<br>Deze trade: <span class="'+cls(cc(q.t).pnl)+'">'+money(cc(q.t).pnl,true)+'</span>':"Start");
+  const w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-w,px+14+w>r.width?px-14-w:px+14))+"px";
+  tip.style.top=q.y<100?"auto":"0";tip.style.bottom=q.y<100?"0":"auto";
+}
+document.addEventListener("pointermove",eqHover);
+document.addEventListener("pointerdown",eqHover);
+document.documentElement.addEventListener("mouseleave",()=>{const h=$("eq-h");if(h)h.hidden=true});
 function calendar(L){
   const n=new Date();
   if(!P.cal)P.cal=new Date(n.getFullYear(),n.getMonth(),1);
